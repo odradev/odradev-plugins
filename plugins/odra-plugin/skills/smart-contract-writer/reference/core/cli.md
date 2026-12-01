@@ -356,9 +356,9 @@ before the transaction is sent.
 |---|---|---|---|
 | nctl (local, `/odra-plugin:setup-nctl`) | `casper-net-1` | `http://localhost:11101` | `http://localhost:18101/events` |
 | Testnet, public node | `casper-test` | `https://node.testnet.casper.network` | `https://node.testnet.casper.network/events` |
-| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node.testnet.cspr.cloud/events` |
+| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node-sse.testnet.cspr.cloud/events` |
 | Mainnet, public node | `casper` | `https://node.mainnet.casper.network` | `https://node.mainnet.casper.network/events` |
-| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node.cspr.cloud/events` |
+| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node-sse.cspr.cloud/events` |
 | A peer (`deploy-to-livenet/scripts/discover-node.sh`) | as above | `http://<node-ip>:7777` | `http://<node-ip>:9999/events` |
 
 The public nodes are run by the Casper Association and need no registration. CSPR.cloud needs a

@@ -51,7 +51,7 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=casper-test
 registration. All four variables are required; `EVENTS_URL` is the node's event stream, where every
 transaction waits for its result, so a deploy needs it too. Alternatives:
 
-- **CSPR.cloud**: `https://node.testnet.cspr.cloud` (events: `.../events`) — **only with**
+- **CSPR.cloud**: `https://node.testnet.cspr.cloud` (events: `https://node-sse.testnet.cspr.cloud/events`, its own host) — **only with**
   `CSPR_CLOUD_AUTH_TOKEN=<token>` in the file (free at <https://console.cspr.build>). Without a
   token it answers `401 authorization is not provided`. **Odra 2.11 does not send the token**
   (odra#903), so with Odra 2.11 it answers 401 anyway: use the public node or a peer.
