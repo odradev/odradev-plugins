@@ -325,6 +325,7 @@ project ships `.env.sample` preset for a local NCTL node; `.gitignore` covers `.
 `secret_key*.pem`.
 
 ```env
+# required
 ODRA_CASPER_LIVENET_SECRET_KEY_PATH=secret_key.pem
 ODRA_CASPER_LIVENET_NODE_ADDRESS=http://localhost:11101
 ODRA_CASPER_LIVENET_EVENTS_URL=http://localhost:18101/events
@@ -339,18 +340,31 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=casper-net-1
 
 | Variable | Description |
 |---|---|
-| `SECRET_KEY_PATH` | Path to PEM file for signing transactions (account 0) |
-| `NODE_ADDRESS` | RPC endpoint of the Casper node |
-| `EVENTS_URL` | SSE events endpoint (for waiting on deploys) |
-| `CHAIN_NAME` | `casper-net-1` (nctl), `casper-test` (testnet), `casper` (mainnet) |
+| `SECRET_KEY_PATH` | Required. Path to PEM file for signing transactions (account 0) |
+| `NODE_ADDRESS` | Required. RPC endpoint of the Casper node |
+| `EVENTS_URL` | Required. The node's SSE event stream; every transaction waits there for its result |
+| `CHAIN_NAME` | Required. `casper-net-1` (nctl), `casper-test` (testnet), `casper` (mainnet) |
+
+`env()` panics without one of the four (`env_safe()` returns `EnvVariableNotSet`). There is no
+livenet without an event stream: with a wrong or dead `EVENTS_URL`, Odra 2.11 sends the transaction
+and then fails (a stream error, or a timeout after 120 s); with odra#776 fixed (2.12) the call fails
+before the transaction is sent.
 
 ## Network Differences
 
-| Network | `CHAIN_NAME` | Node |
-|---|---|---|
-| nctl (local) | `casper-net-1` | Docker, `http://localhost:11101` — use `/odra-plugin:setup-nctl` |
-| Testnet | `casper-test` | `https://node.testnet.cspr.cloud` or a peer |
-| Mainnet | `casper` | `https://node.cspr.cloud` or a peer |
+| Network | `CHAIN_NAME` | `NODE_ADDRESS` | `EVENTS_URL` |
+|---|---|---|---|
+| nctl (local, `/odra-plugin:setup-nctl`) | `casper-net-1` | `http://localhost:11101` | `http://localhost:18101/events` |
+| Testnet, public node | `casper-test` | `https://node.testnet.casper.network` | `https://node.testnet.casper.network/events` |
+| Testnet, CSPR.cloud | `casper-test` | `https://node.testnet.cspr.cloud` | `https://node.testnet.cspr.cloud/events` |
+| Mainnet, public node | `casper` | `https://node.mainnet.casper.network` | `https://node.mainnet.casper.network/events` |
+| Mainnet, CSPR.cloud | `casper` | `https://node.cspr.cloud` | `https://node.cspr.cloud/events` |
+| A peer (`deploy-to-livenet/scripts/discover-node.sh`) | as above | `http://<node-ip>:7777` | `http://<node-ip>:9999/events` |
+
+The public nodes are run by the Casper Association and need no registration. CSPR.cloud needs a
+token (`CSPR_CLOUD_AUTH_TOKEN`, free at <https://console.cspr.build>) and answers
+`401 authorization is not provided` without it; **Odra 2.11 does not send the token**
+(odra#903), so use the public node or a peer with Odra 2.11.
 
 The plugin's `setup-nctl` skill extracts the NCTL keys to `.node-keys/secret_key.pem` (user-1) and
 `.node-keys/secret_key_1.pem` (user-2) and writes `nctl.env`.

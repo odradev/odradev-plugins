@@ -48,11 +48,13 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=casper-test
 ```
 
 `https://node.testnet.casper.network` is the public node of the Casper Association and needs no
-registration. Alternatives:
+registration. All four variables are required; `EVENTS_URL` is the node's event stream, where every
+transaction waits for its result, so a deploy needs it too. Alternatives:
 
 - **CSPR.cloud**: `https://node.testnet.cspr.cloud` (events: `.../events`) — **only with**
   `CSPR_CLOUD_AUTH_TOKEN=<token>` in the file (free at <https://console.cspr.build>). Without a
-  token it answers `401 authorization is not provided`.
+  token it answers `401 authorization is not provided`. **Odra 2.11 does not send the token**
+  (odra#903), so with Odra 2.11 it answers 401 anyway: use the public node or a peer.
 - **A peer of the network**: the bundled discovery script fetches peers, tests connectivity and
   prints a responsive node IP; the addresses are then `http://<node-ip>:7777` and
   `http://<node-ip>:9999/events`:
@@ -68,7 +70,8 @@ An account that has never received CSPR does not exist on chain: every command t
 Same flow (`/odra-plugin:setup-account` for mainnet, or `/odra-plugin:go-mainnet` for the whole
 launch) but:
 - Public node: `https://node.mainnet.casper.network` (events:
-  `https://node.mainnet.casper.network/events`); or `https://node.cspr.cloud` with a token, or
+  `https://node.mainnet.casper.network/events`); or `https://node.cspr.cloud` with a token (not
+  with Odra 2.11, see above), or
   `${CLAUDE_SKILL_DIR}/scripts/discover-node.sh mainnet`
 - Chain name: `casper`
 - Write to `mainnet.env`

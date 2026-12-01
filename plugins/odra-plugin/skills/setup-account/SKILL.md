@@ -125,7 +125,9 @@ ODRA_CASPER_LIVENET_CHAIN_NAME=casper
 These are the public nodes of the Casper Association and need no registration.
 `https://node.testnet.cspr.cloud` / `https://node.cspr.cloud` are an alternative **only with a
 token** (`CSPR_CLOUD_AUTH_TOKEN=...`, free at <https://console.cspr.build>); without one they answer
-`401 authorization is not provided`.
+`401 authorization is not provided`. **Odra 2.11 does not send the token** (odra#903), so with Odra
+2.11 write the public nodes. All four variables are required: `EVENTS_URL` is the node's event
+stream, where every transaction waits for its result.
 
 ## Step 5 — Report
 
