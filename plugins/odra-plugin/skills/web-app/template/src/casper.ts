@@ -11,7 +11,7 @@ import init, {
   U512,
   setGas,
 } from "contract-client";
-import { CSPR_CLICK_APP_ID, NETWORK } from "./network";
+import { CSPR_CLICK_APP_ID, NETWORK, NETWORK_NAME, OTHER_SITES, accountUrl } from "./network";
 
 const CSPR_CLICK_VERSION = "2.1.0";
 export const MOTES_PER_CSPR = 1_000_000_000n;
@@ -36,6 +36,7 @@ export const currentAccount = () => account;
 /**
  * Starts the contract client, then CSPR.click. The order matters: the client subscribes to
  * CSPR.click's `csprclick:loaded` event, so it has to be running before the script is added.
+ * CSPR.click draws its own top bar: sign in, the account menu, the theme and network switches.
  */
 export async function startCasper(appName: string, handlers: Handlers): Promise<Casper> {
   await init();
@@ -48,6 +49,7 @@ export async function startCasper(appName: string, handlers: Handlers): Promise<
   };
   CsprClickCallbacks.onSignedIn(setAccount);
   CsprClickCallbacks.onSwitchedAccount(setAccount);
+  CsprClickCallbacks.onUnsolicitedAccountChange(setAccount);
   CsprClickCallbacks.onSignedOut(() => setAccount(null));
   CsprClickCallbacks.onDisconnected(() => setAccount(null));
   CsprClickCallbacks.onTransactionStatusUpdate(
@@ -59,14 +61,91 @@ export async function startCasper(appName: string, handlers: Handlers): Promise<
     },
   );
 
+  // A visitor who signed in on an earlier visit is still signed in: ask for the account once
+  // CSPR.click is up. Without an account the call fails, which means "not signed in".
+  window.addEventListener(
+    "csprclick:loaded",
+    () => {
+      client.getActiveAccount().then(setAccount, () => {});
+    },
+    { once: true },
+  );
+
   loadCsprClick(appName);
   return { client, contracts };
+}
+
+/** Light or dark, as index.html set it before the first paint. */
+const currentTheme = (): "light" | "dark" =>
+  document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+
+function onThemeChanged(theme: "light" | "dark") {
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("theme", theme);
+  } catch {
+    // Storage blocked: the choice lasts until the page is closed.
+  }
+}
+
+// Icon of the "View in the explorer" item: an arrow out of a box, drawn in the menu's grey.
+const EXPLORER_ICON =
+  "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M9 2h5v5M14 2 7 9M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5'/%3e%3c/svg%3e";
+
+/**
+ * The account menu of the top bar. CSPR.click adds "Switch account" and "Sign out" after these.
+ * Own items are `{ label, icon, onClick }`, the icon an image URL.
+ */
+function accountMenuItems() {
+  const items: unknown[] = [
+    "AccountCardMenuItem",
+    "CopyHashMenuItem",
+    {
+      label: "View in the explorer",
+      icon: EXPLORER_ICON,
+      onClick: () => account && window.open(accountUrl(account.publicKey), "_blank", "noopener"),
+    },
+  ];
+  // Buying CSPR with a card only makes sense where CSPR is real.
+  if (NETWORK_NAME === "mainnet") items.push("BuyCSPRMenuItem");
+  return items;
+}
+
+/**
+ * The network switch of the top bar. Each network is a separate build of the page (other
+ * contracts, another app id), so switching goes to the page of the other network: the
+ * addresses publish-pages.sh builds in. Without one (npm run dev, or before the other network is
+ * published) there is nothing to switch to and the bar shows no switch.
+ */
+function networkSettings() {
+  if (OTHER_SITES.length === 0) return undefined;
+  return {
+    networks: [NETWORK.label, ...OTHER_SITES.map((site) => site.label)],
+    currentNetwork: NETWORK.label,
+    onNetworkSwitch: (label: string) => {
+      const site = OTHER_SITES.find((s) => s.label === label);
+      if (!site) return;
+      (window as any).csprclickUI?.setNetwork?.(label);
+      window.location.href = new URL(site.url, document.baseURI).href;
+    },
+  };
 }
 
 function loadCsprClick(appName: string) {
   const w = window as any;
   // Both objects must exist before the script runs.
-  w.clickUIOptions = { uiContainer: "csprclick-ui", rootAppElement: "#root", showTopBar: false };
+  w.clickUIOptions = {
+    uiContainer: "csprclick-ui",
+    rootAppElement: "#root",
+    // CSPR.click's own top bar, with its "CSPR products" menu (which cannot be hidden). A page
+    // that draws its own sign-in and account controls sets this to false.
+    showTopBar: true,
+    show1ClickModal: true,
+    defaultTheme: currentTheme(),
+    onThemeChanged,
+    accountMenuItems: accountMenuItems(),
+    networkSettings: networkSettings(),
+  };
   w.clickSDKOptions = {
     appName,
     appId: CSPR_CLICK_APP_ID,
@@ -74,6 +153,7 @@ function loadCsprClick(appName: string) {
     providers: ["casper-wallet", "ledger", "metamask-snap"],
     chainName: NETWORK.chainName,
   };
+  if (document.getElementById("csprclick-client")) return;
   const script = document.createElement("script");
   script.id = "csprclick-client";
   script.async = true;

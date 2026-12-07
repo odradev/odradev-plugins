@@ -19,6 +19,10 @@ two ways, and both are already wired in the template:
 | **Reading** contract state | the generated client simulates the getter on a node (`speculative_exec`) through the public proxies at `*-rpc.odra.dev` | no |
 | **Writing** (transactions) | the generated client builds the transaction, [CSPR.click](https://docs.cspr.click) asks the user's wallet to sign and sends it | yes |
 
+The wallet side is CSPR.click's own **top bar** across the top of the page: *Sign in* (Casper
+Wallet, Ledger, MetaMask), the account menu once signed in, a light/dark switch and, on a published
+site with both networks, a Testnet/Mainnet switch. The page does not draw its own wallet controls.
+
 **Prerequisites:** the contracts are deployed to testnet (`resources/casper-test-contracts.toml`
 exists — `/odra-plugin:deploy-to-livenet`), Node.js 20.19+, `wasm-pack`
 (`cargo install wasm-pack`) and a project on **Odra 2.11 or newer** — the client generated for
@@ -95,7 +99,7 @@ cd web && npm install
 | File | Role | Edit? |
 | --- | --- | --- |
 | `src/network.ts` | testnet/mainnet endpoints, explorer links, CSPR.click app id | only to add a network setting |
-| `src/casper.ts` | starts the client and CSPR.click, account tracking, `send`, `parseCspr`, `formatCspr` | no |
+| `src/casper.ts` | starts the client and CSPR.click with its top bar, account tracking, `send`, `parseCspr`, `formatCspr` | only the account menu (below) |
 | `src/main.ts` | the page logic — a working skeleton for `<MainContract>` | **yes, this is the app** |
 | `index.html`, `src/style.css` | the page | **yes** |
 
@@ -142,11 +146,41 @@ In `main.ts`:
 - **Time**: block time is in milliseconds since the Unix epoch, comparable with `Date.now()`.
 - More contracts on one page: `new <Other>WasmClient(casper.client, casper.contracts.get("<Other>").address)`.
 
+### The CSPR.click top bar
+
+The template turns on CSPR.click's built-in bar (`showTopBar: true` in `casper.ts`). Keep it: do
+not build a header with your own Connect/Disconnect buttons, account link or network badge. What
+it does, and where to change it:
+
+- **Sign in / account.** *Sign in* opens the wallet dialog. Signed in, the account menu holds the
+  account card (name, public key, balance), *Copy account hash*, *View in the explorer* (the page's
+  network) and, on mainnet only, *Buy CSPR*; CSPR.click adds *Switch account* and *Sign out*
+  itself. More items go into `accountMenuItems()` in `casper.ts` as
+  `{ label, icon: <image URL>, onClick }`. `main.ts` hears every change in `onAccount()`.
+- **A button in the page** is optional: when an action needs a signed-in visitor, `transact()`
+  already opens the same dialog. A separate "Connect wallet" in the page body calls
+  `casper.client.signIn()`.
+- **Theme.** The bar's sun/moon switch sets `data-theme="light|dark"` on `<html>` and remembers it;
+  `index.html` sets it before the first paint from that choice or the system setting. Style the
+  page through the variables in `style.css` (`:root` and `:root[data-theme="dark"]`), never with a
+  `prefers-color-scheme` query of its own, or the switch stops working.
+- **Network.** Every network is a separate build (`VITE_NETWORK`, its own contracts and app id),
+  so the switch goes to the other network's published page instead of changing the network in
+  place. `publish-pages.sh` builds the address in (`VITE_MAINNET_URL` / `VITE_TESTNET_URL`) once
+  that page exists. On `npm run dev` and on a site with one network there is no switch — expected.
+- The bar always carries CSPR.click's "CSPR products" menu; it cannot be hidden. With the
+  development app id it also shows a "Go to CSPR.click docs" badge.
+- `showTopBar: false` hides the bar. Only when the user asks for their own header: the page then
+  needs its own sign-in (`casper.client.signIn()`), sign-out (`signOut()`) and account display.
+
 Things that break the wallet connection — the template gets them right, keep them that way:
 
 - `startCasper()` runs the client's `init()` **before** it adds the CSPR.click script. The client
   listens for `csprclick:loaded`; loaded the other way round, sign-in events never arrive.
-- `<div id="csprclick-ui">` stays in `index.html`, outside `#root`.
+- `<div id="csprclick-ui">` stays in `index.html`, above `#root` and outside it: the bar and the
+  wallet dialogs are drawn there.
+- `window.clickUIOptions` and `window.clickSDKOptions` are set before the CSPR.click script is
+  added, and the script is added once (`id="csprclick-client"`).
 - The page must be served over `http://localhost` or `https://`. Opening `index.html` from disk
   does not work.
 
@@ -185,12 +219,13 @@ half-drawn page, and only a browser shows it. With the dev server running:
 
 ```bash
 cd web && npm install --no-save playwright@1.49.1 && npx playwright install chromium   # once
-node ${CLAUDE_SKILL_DIR}/scripts/check-page.mjs http://localhost:5173 --expect "<text the page shows once state has loaded>"
+node ${CLAUDE_SKILL_DIR}/scripts/check-page.mjs http://localhost:5173 --expect "Sign in" --expect "<text the page shows once state has loaded>"
 ```
 
 It fails on an uncaught error, an error in the console, a failed request or a missing expected
 text, and saves a screenshot (`/tmp/check-page.png`; look at it). Use one `--expect` per piece of
-state the page shows without a wallet: a heading, a balance label, a form title. Fix every
+state the page shows without a wallet: a heading, a balance label, a form title. `Sign in` is the
+CSPR.click bar: present, it proves the script came from `cdn.cspr.click` and started. Fix every
 problem it reports and run it again. If Chromium cannot run here (`npx playwright install
 --with-deps chromium` needs root for its system libraries), say that the page is **unchecked in a
 browser** and ask the user to open it and tell you what they see. Do not call it working.
@@ -199,8 +234,10 @@ Then check in a browser, in this order, and report each honestly:
 
 1. The page loads and shows contract state **without a wallet** (`check-page.mjs` above) — this
    proves the addresses, the reader key and the reads.
-2. **Connect wallet** opens the CSPR.click sign-in dialog (Casper Wallet, Ledger, MetaMask). The user needs the Casper Wallet extension, switched to
-   **Testnet**, with an account that holds test CSPR (`/odra-plugin:setup-account`).
+2. The CSPR.click bar is at the top; its **Sign in** opens the wallet dialog (Casper Wallet,
+   Ledger, MetaMask); the sun/moon switch turns the page dark and back. The user needs the Casper
+   Wallet extension, switched to **Testnet**, with an account that holds test CSPR
+   (`/odra-plugin:setup-account`); signed in, the account menu shows their key and balance.
 3. One transaction per action, approved in the wallet; the status line links to the explorer and
    the state on the page changes.
 
@@ -242,5 +279,7 @@ version to GitHub Pages. Two things it takes care of, and that a hand-made publi
 
 - [Wasm-Client](https://odra.dev/docs/advanced/wasm-client) — the generated client
 - [CSPR.click documentation](https://docs.cspr.click) ([index for agents](https://docs.cspr.click/llms.txt))
-  — providers, UI options, the events behind `casper.ts`
+  — providers, UI options, the events behind `casper.ts`;
+  [customizing the top bar](https://docs.cspr.click/cspr.click-sdk/integration/customizing-the-top-bar.md)
+  (account menu, theme and network selectors)
 - [`docs-map.md`](../../reference/docs-map.md) — index of the Odra documentation

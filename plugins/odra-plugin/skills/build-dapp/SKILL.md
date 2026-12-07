@@ -168,8 +168,9 @@ sentence now is cheaper than correcting a deployed contract.
 
 `/odra-plugin:web-app`. The page is designed around what a visitor does (Phase 1's "who does
 what"), in the user's vocabulary. Before you hand it over, its `check-page.mjs` passes: the page
-opens in a headless browser without errors and shows the contract's state. Run it, and walk the user through connecting Casper Wallet on
-Testnet and doing each action once. Their first approved transaction in their own app is the
+opens in a headless browser without errors and shows the contract's state and CSPR.click's top
+bar. Run it, and walk the user through signing in with Casper Wallet on Testnet (**Sign in** in the
+bar at the top) and doing each action once. Their first approved transaction in their own app is the
 moment the whole thing becomes real — do not skip it, and wait for them.
 
 ## Phase 6 — Make the tokens visible

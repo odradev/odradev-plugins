@@ -3,12 +3,11 @@
   --accent: #c8102e; --accent-ink: #ffffff; --ok: #1f7a4d; --err: #b3261e;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #151412; --card: #1f1e1b; --ink: #f1efe9; --muted: #a09c93; --line: #33312c;
-    --accent: #ff4d5e; --accent-ink: #1a0508; --ok: #6fd19f; --err: #ff8a80;
-    color-scheme: dark;
-  }
+/* index.html sets data-theme before the first paint; CSPR.click's theme switch changes it. */
+:root[data-theme="dark"] {
+  --bg: #151412; --card: #1f1e1b; --ink: #f1efe9; --muted: #a09c93; --line: #33312c;
+  --accent: #ff4d5e; --accent-ink: #1a0508; --ok: #6fd19f; --err: #ff8a80;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
@@ -16,7 +15,6 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 syste
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 12px; }
-.account { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.9rem; }
 .tag { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
 .label { margin: 0; color: var(--muted); }
