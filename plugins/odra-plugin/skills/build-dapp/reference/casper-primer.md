@@ -23,8 +23,8 @@ whole file — explain a concept at the moment the user meets it.
   controls it; there is no password reset. The **public key** is the shareable address.
 - **Wallet** — an app holding secret keys and asking you to approve each transaction.
   **Casper Wallet** is the standard browser extension.
-- **CSPR.click** — the "Connect wallet" button of Casper websites: one integration that works with
-  Casper Wallet, Ledger and others.
+- **CSPR.click** — the sign-in bar at the top of Casper websites: one integration that works with
+  Casper Wallet, Ledger and others, and shows the signed-in account.
 - An account exists on the network only after it has received CSPR once.
 
 ## Contracts

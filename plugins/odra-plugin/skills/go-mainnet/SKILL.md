@@ -117,8 +117,10 @@ mainnet`. You never handle the purchase.
    it is a mainnet transfer.
 3. `/odra-plugin:publish-web` with `mainnet`: it builds the page for mainnet and publishes it to
    the root of the project's GitHub Pages site, next to the testnet version under `/testnet/`
-   (which stays, for trying things without real CSPR). It needs the site's CSPR.click app id —
-   already in `GUIDE.md` if the testnet page was published — and the user's yes.
+   (which stays, for trying things without real CSPR). It needs the site's CSPR.click app id for
+   mainnet — an application is set to one network, so a second one next to the testnet id in
+   `GUIDE.md` — and the user's yes. Then publish testnet once more, with its own id, so its top bar
+   gets the switch to Mainnet.
 4. Check the live site as that skill says: state loads without a wallet; the user connects a
    mainnet account and performs one real action with a small amount.
 

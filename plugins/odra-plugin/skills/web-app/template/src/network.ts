@@ -2,6 +2,8 @@
 // `VITE_NETWORK=mainnet npm run build` builds the mainnet site, `VITE_NETWORK=nctl npm run dev`
 // reads from a local node.
 export interface Network {
+  /** The name in CSPR.click's network switch. */
+  label: string;
   /** The chain name transactions are signed for. */
   chainName: string;
   /** JSON-RPC proxies that browsers may call (CORS enabled), run by the Odra team. */
@@ -17,6 +19,7 @@ const NETWORKS: Record<string, Network> = {
   // A local NCTL node, after setup-nctl's enable-speculative.sh. Reads only: wallets do not
   // send transactions to a local network.
   nctl: {
+    label: "NCTL",
     chainName: "casper-net-1",
     rpcUrl: "http://localhost:11101",
     speculativeRpcUrl: "http://localhost:25101",
@@ -24,6 +27,7 @@ const NETWORKS: Record<string, Network> = {
     contractsPath: "./contracts.casper-net-1.json",
   },
   testnet: {
+    label: "Testnet",
     chainName: "casper-test",
     rpcUrl: "https://testnet-rpc.odra.dev",
     speculativeRpcUrl: "https://testnet-speculative-rpc.odra.dev",
@@ -31,6 +35,7 @@ const NETWORKS: Record<string, Network> = {
     contractsPath: "./contracts.casper-test.json",
   },
   mainnet: {
+    label: "Mainnet",
     chainName: "casper",
     rpcUrl: "https://mainnet-rpc.odra.dev",
     speculativeRpcUrl: "https://mainnet-speculative-rpc.odra.dev",
@@ -42,6 +47,17 @@ const NETWORKS: Record<string, Network> = {
 export const NETWORK_NAME: string = import.meta.env.VITE_NETWORK ?? "testnet";
 export const NETWORK: Network = NETWORKS[NETWORK_NAME];
 if (!NETWORK) throw new Error(`Unknown VITE_NETWORK "${NETWORK_NAME}"`);
+
+// Where the page of each other network is published, for the network switch in CSPR.click's top
+// bar. publish-pages.sh sets these (relative: `../` is the mainnet page seen from `/testnet/`)
+// once that network's page exists; unset, the switch is not shown.
+const SITE_URLS: Record<string, string | undefined> = {
+  mainnet: import.meta.env.VITE_MAINNET_URL,
+  testnet: import.meta.env.VITE_TESTNET_URL,
+};
+export const OTHER_SITES: { label: string; url: string }[] = Object.entries(SITE_URLS)
+  .filter(([name, url]) => name !== NETWORK_NAME && !!url)
+  .map(([name, url]) => ({ label: NETWORKS[name].label, url: url! }));
 
 // `csprclick-template` is a public id that works on localhost only. A site published anywhere
 // else needs its own id from https://console.cspr.build (VITE_CSPR_CLICK_APP_ID).

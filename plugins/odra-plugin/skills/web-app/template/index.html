@@ -5,19 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>__TITLE__</title>
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Light or dark before the first paint: the visitor's last choice in the CSPR.click bar,
+      // else the system's. The bar's theme switch changes it later (casper.ts).
+      (() => {
+        let theme = null;
+        try { theme = localStorage.getItem("theme"); } catch {}
+        if (theme !== "light" && theme !== "dark")
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
-    <!-- CSPR.click draws its wallet dialogs here. Keep it, and keep #root next to it. -->
+    <!-- CSPR.click draws its top bar (sign in, account menu, theme, network) and its wallet
+         dialogs here. Keep it above #root, outside it. -->
     <div id="csprclick-ui"></div>
     <div id="root">
       <header>
         <h1>__TITLE__</h1>
-        <div class="account">
-          <span id="network" class="tag"></span>
-          <a id="account" target="_blank" rel="noopener noreferrer"></a>
-          <button id="connect">Connect wallet</button>
-          <button id="disconnect" class="quiet" hidden>Disconnect</button>
-        </div>
       </header>
 
       <main>

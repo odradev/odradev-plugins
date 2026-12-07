@@ -83,7 +83,11 @@ ${CLAUDE_SKILL_DIR}/scripts/publish-pages.sh testnet <app id>
 
 It copies the deployed addresses into the page, builds it for that network with the app id, puts
 the result on the `gh-pages` branch, turns GitHub Pages on at the first run and waits until the
-site serves this build. The last line is the address. `mainnet` in place of `testnet` publishes the
+site serves this build. The last line is the address.
+
+When the other network's page is already on the site, the build also gets the Testnet/Mainnet
+switch in CSPR.click's top bar, which goes to that page. The testnet page published before the
+first mainnet one has no switch: publish testnet once more after mainnet (the script says so). `mainnet` in place of `testnet` publishes the
 mainnet page — only after `go-mainnet` deployed the contracts and the reader account is funded
 there, and it is a separate yes.
 
@@ -118,13 +122,16 @@ and the app id to `GUIDE.md`.
 | `GitHub Pages could not be turned on` | the repository is private on a free plan, or `gh` lacks rights to it |
 | `does not serve this build after 3 minutes` | Pages is still building (first publish), or the build failed: `gh api repos/<owner>/<repo>/pages/builds/latest` |
 | the page loads, state does not | the reader account is not funded on that network, or the client was not rebuilt — the table in `web-app` |
-| state loads, **Connect wallet** does nothing, the console shows a `TypeError` from `csprclick-sdk` | the page was built with an id not registered for this origin (the request to `accounts.cspr.click/api/application/<id>.json` answers 401) — Step 3, then publish again |
+| state loads, **Sign in** in the top bar does nothing, the console shows a `TypeError` from `csprclick-sdk` | the page was built with an id not registered for this origin (the request to `accounts.cspr.click/api/application/<id>.json` answers 401) — Step 3, then publish again |
 | a blank page at the address | the site was built without the template's `base: "./"` in `vite.config.ts` |
+| no Testnet/Mainnet switch in the top bar | the other network's page was not published when this one was built: publish this network again |
 
 ## Other hosts
 
 `web/dist/` after `VITE_NETWORK=<testnet|mainnet> VITE_CSPR_CLICK_APP_ID=<id> npm run build` is the
-whole site; any static host serves it. Without publishing the source: Netlify and Cloudflare Pages
+whole site; any static host serves it. For the network switch in the top bar add the address of
+the other network's page, absolute or relative to this one: `VITE_MAINNET_URL=<url>` on the testnet
+build, `VITE_TESTNET_URL=<url>` on the mainnet one. Without publishing the source: Netlify and Cloudflare Pages
 accept the folder as an upload from their dashboards — the user's account, their step. One folder
 is one network there: use two sites, or copy the testnet build into `dist/testnet/` before
 uploading. Register the final address for the app id.

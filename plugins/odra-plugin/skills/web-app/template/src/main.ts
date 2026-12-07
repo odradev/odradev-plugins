@@ -2,7 +2,7 @@
 // network.ts stay as they are.
 import { AccountInfo, TransactionResult, __CONTRACT__WasmClient } from "contract-client";
 import { Casper, currentAccount, prepareRead, short, startCasper } from "./casper";
-import { NETWORK_NAME, accountUrl, contractUrl, transactionUrl } from "./network";
+import { contractUrl, transactionUrl } from "./network";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -32,12 +32,12 @@ async function refresh() {
   $("summary").textContent = "Connected to the contract.";
 }
 
-function onAccount(account: AccountInfo | null) {
-  const link = $<HTMLAnchorElement>("account");
-  link.textContent = account ? short(account.publicKey) : "";
-  if (account) link.href = accountUrl(account.publicKey);
-  $("connect").hidden = !!account;
-  $("disconnect").hidden = !account;
+/**
+ * The visitor signed in, switched account or signed out (`null`). CSPR.click's top bar shows the
+ * account itself; parts of the page about the visitor ("your balance") are read in refresh().
+ */
+function onAccount(_account: AccountInfo | null) {
+  if (contract) refresh().catch(console.error);
 }
 
 /** Turns a failed transaction into a sentence. Map the contract's error codes here. */
@@ -58,7 +58,8 @@ function onTransaction(state: "sent" | "done" | "failed", result: TransactionRes
 
 /**
  * Runs a state-changing call, e.g. `transact(() => send(10, () => contract.doSomething(arg)))`.
- * Asks the user to connect first; the wallet then shows the transaction for approval.
+ * Asks the user to connect first (the same wallet dialog as the top bar's sign-in); the wallet
+ * then shows the transaction for approval.
  */
 export async function transact(call: () => Promise<TransactionResult>) {
   if (!currentAccount()) {
@@ -75,7 +76,6 @@ export async function transact(call: () => Promise<TransactionResult>) {
 }
 
 async function main() {
-  $("network").textContent = NETWORK_NAME;
   casper = await startCasper("__TITLE__", { onAccount, onTransaction });
   const info = casper.contracts.get("__CONTRACT__");
   contract = new __CONTRACT__WasmClient(casper.client, info.address);
@@ -84,8 +84,6 @@ async function main() {
   link.textContent = short(info.package_hash);
   link.href = contractUrl(info.package_hash);
 
-  $("connect").addEventListener("click", () => casper.client.signIn());
-  $("disconnect").addEventListener("click", () => casper.client.signOut());
   // Wire the buttons and forms of the page to `transact(...)` here.
 
   await refresh();

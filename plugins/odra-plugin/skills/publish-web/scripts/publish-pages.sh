@@ -57,15 +57,7 @@ if [ -n "$SLUG" ]; then
   esac
 fi
 
-# 1. Build.
-"$SCRIPTS/../../web-app/scripts/sync-contracts.sh" "$WEB_DIR"
-( cd "$WEB_DIR"
-  [ -d node_modules ] || npm install
-  VITE_NETWORK="$NETWORK" VITE_CSPR_CLICK_APP_ID="$APP_ID" npm run build )
-DIST="$ROOT/$WEB_DIR/dist"
-[ -f "$DIST/index.html" ] && [ -f "$DIST/contracts.$CHAIN.json" ] || { echo "Error: the build did not produce $WEB_DIR/dist with contracts.$CHAIN.json." >&2; exit 1; }
-
-# 2. Put it into the gh-pages branch, next to what is already published.
+# 1. What is published already (the gh-pages branch), so the page can link to the other network.
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 export GIT_TERMINAL_PROMPT=0
 git init -q -b gh-pages "$WORK"
@@ -73,6 +65,25 @@ git -C "$WORK" remote add origin "$ORIGIN"
 if git -C "$WORK" fetch -q --depth 1 origin gh-pages 2>/dev/null; then
   git -C "$WORK" reset -q --hard FETCH_HEAD
 fi
+MAINNET_PUBLISHED=; TESTNET_PUBLISHED=
+if [ -f "$WORK/index.html" ] && ! grep -q "$MARKER" "$WORK/index.html"; then MAINNET_PUBLISHED=1; fi
+if [ -f "$WORK/testnet/index.html" ]; then TESTNET_PUBLISHED=1; fi
+# The network switch in CSPR.click's top bar goes to the other network's page, relative to this
+# one; it is shown only once that page exists (an empty URL means no switch).
+MAINNET_URL=; TESTNET_URL=
+if [ "$NETWORK" = testnet ] && [ -n "$MAINNET_PUBLISHED" ]; then MAINNET_URL=../; fi
+if [ "$NETWORK" = mainnet ] && [ -n "$TESTNET_PUBLISHED" ]; then TESTNET_URL=testnet/; fi
+
+# 2. Build.
+"$SCRIPTS/../../web-app/scripts/sync-contracts.sh" "$WEB_DIR"
+( cd "$WEB_DIR"
+  [ -d node_modules ] || npm install
+  VITE_NETWORK="$NETWORK" VITE_CSPR_CLICK_APP_ID="$APP_ID" \
+    VITE_MAINNET_URL="$MAINNET_URL" VITE_TESTNET_URL="$TESTNET_URL" npm run build )
+DIST="$ROOT/$WEB_DIR/dist"
+[ -f "$DIST/index.html" ] && [ -f "$DIST/contracts.$CHAIN.json" ] || { echo "Error: the build did not produce $WEB_DIR/dist with contracts.$CHAIN.json." >&2; exit 1; }
+
+# 3. Put it into the gh-pages branch, next to what is already published.
 touch "$WORK/.nojekyll"
 if [ "$NETWORK" = testnet ]; then
   rm -rf "$WORK/testnet"; mkdir "$WORK/testnet"; cp -R "$DIST/." "$WORK/testnet/"
@@ -94,7 +105,7 @@ else
   echo "Pushed the $NETWORK site to the gh-pages branch." >&2
 fi
 
-# 3. Turn GitHub Pages on and wait until the site is served.
+# 4. Turn GitHub Pages on and wait until the site is served.
 if [ -z "$SLUG" ]; then
   echo "origin is not a GitHub repository: serve the gh-pages branch with your host's static hosting." >&2
   exit 0
@@ -114,6 +125,9 @@ echo "Waiting for GitHub to serve $PAGE ..." >&2
 for _ in $(seq 1 36); do
   # index.html names the hashed script and wasm files, so serving the same one means this build.
   if curl -fsS "${PAGE}index.html?$(date +%s)" 2>/dev/null | cmp -s - "$DIST/index.html"; then
+    if [ "$NETWORK" = mainnet ] && [ -z "$MAINNET_PUBLISHED" ] && [ -n "$TESTNET_PUBLISHED" ]; then
+      echo "First mainnet publish: the testnet page gets its switch to Mainnet when it is published again (publish-pages.sh testnet <testnet app id>)." >&2
+    fi
     echo "$PAGE"; exit 0
   fi
   sleep 5
