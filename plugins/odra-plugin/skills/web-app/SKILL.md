@@ -168,6 +168,10 @@ it does, and where to change it:
   so the switch goes to the other network's published page instead of changing the network in
   place. `publish-pages.sh` builds the address in (`VITE_MAINNET_URL` / `VITE_TESTNET_URL`) once
   that page exists. On `npm run dev` and on a site with one network there is no switch — expected.
+- **Layout.** The bar has no side margins of its own. `index.html` puts `#csprclick-ui` inside
+  `#csprclick-ui-wrapper`, and `style.css` gives the wrapper the bar's colour (light and dark) and
+  `#csprclick-ui` a centred width with a 16px gutter. Keep both; for a wider page raise the
+  `max-width` of `#csprclick-ui` to the page's. Without them the bar's items touch the window edges.
 - The bar always carries CSPR.click's "CSPR products" menu; it cannot be hidden. With the
   development app id it also shows a "Go to CSPR.click docs" badge.
 - `showTopBar: false` hides the bar. Only when the user asks for their own header: the page then
@@ -177,8 +181,8 @@ Things that break the wallet connection — the template gets them right, keep t
 
 - `startCasper()` runs the client's `init()` **before** it adds the CSPR.click script. The client
   listens for `csprclick:loaded`; loaded the other way round, sign-in events never arrive.
-- `<div id="csprclick-ui">` stays in `index.html`, above `#root` and outside it: the bar and the
-  wallet dialogs are drawn there.
+- `<div id="csprclick-ui">` (in its wrapper) stays in `index.html`, above `#root` and outside it:
+  the bar and the wallet dialogs are drawn there.
 - `window.clickUIOptions` and `window.clickSDKOptions` are set before the CSPR.click script is
   added, and the script is added once (`id="csprclick-client"`).
 - The page must be served over `http://localhost` or `https://`. Opening `index.html` from disk
