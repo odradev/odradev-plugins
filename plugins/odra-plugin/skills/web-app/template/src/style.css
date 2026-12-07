@@ -11,6 +11,12 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+/* CSPR.click's top bar has no side margins of its own: it runs from edge to edge of #csprclick-ui.
+   As in CSPR.click's examples, the wrapper paints the bar's colour (CSPR.click 2.1.0, light and
+   dark) over the full width, and #csprclick-ui centres the bar with a gutter. */
+#csprclick-ui-wrapper { background: rgb(24, 29, 64); }
+:root[data-theme="dark"] #csprclick-ui-wrapper { background: rgb(19, 25, 51); }
+#csprclick-ui { max-width: 1024px; margin: 0 auto; padding: 0 16px; }
 #root { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
 header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; }
 h1 { font-size: 1.4rem; margin: 0; }

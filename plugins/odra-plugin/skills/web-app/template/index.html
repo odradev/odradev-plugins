@@ -19,8 +19,11 @@
   </head>
   <body>
     <!-- CSPR.click draws its top bar (sign in, account menu, theme, network) and its wallet
-         dialogs here. Keep it above #root, outside it. -->
-    <div id="csprclick-ui"></div>
+         dialogs in #csprclick-ui. Keep it above #root, outside it. The wrapper paints the bar's
+         colour across the window and centres the bar (style.css). -->
+    <div id="csprclick-ui-wrapper">
+      <div id="csprclick-ui"></div>
+    </div>
     <div id="root">
       <header>
         <h1>__TITLE__</h1>
