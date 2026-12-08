@@ -3,6 +3,7 @@
 // contracts of the project - main.ts does.
 import init, {
   AccountInfo,
+  Address,
   Contracts,
   CsprClickCallbacks,
   OdraWasmClient,
@@ -187,6 +188,31 @@ export function prepareRead(gasCspr = 5) {
 export function readOr<T>(fallback: T, call: () => Promise<T>): Promise<T> {
   return call().catch(() => fallback);
 }
+
+/**
+ * A failed read in words for the status line: which value, and why. A getter that reverted is
+ * the contract's answer; anything else is the network, so name the node the page reads from (the
+ * public proxy can be down, and then every read fails the same way).
+ */
+export function describeReadError(what: string, e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e);
+  if (text.includes("Speculative execution failed")) return `Could not read ${what}: ${text}`;
+  return `Could not read ${what}: no answer from ${new URL(NETWORK.speculativeRpcUrl).host} (${text})`;
+}
+
+/**
+ * An `Address` for a client call, from any form a page meets: `account-hash-…` and `hash-…`, and
+ * `entity-account-…` / `contract-package-…`, which is what `address.value` writes. The Odra 2.11
+ * client cannot read the last two back (`VmError(Deserialization)`; 2.12 can), so they are turned
+ * into the first two. A fresh object each time: a client call frees the `Address` passed to it.
+ */
+export const addr = (text: string) =>
+  new Address(
+    text
+      .trim()
+      .replace(/^entity-account-/, "account-hash-")
+      .replace(/^contract-package-/, "hash-"),
+  );
 
 /** "12.5" -> 12_500_000_000 motes, without going through floating point. `null` if not a number. */
 export function parseCspr(text: string): U512 | null {
