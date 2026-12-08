@@ -29,6 +29,15 @@ exists — `/odra-plugin:deploy-to-livenet`), Node.js 20.19+, `wasm-pack`
 2.10 hangs on some reads, and `build-client.sh` refuses it; bump `odra*` in `Cargo.toml` first
 ([migration guide](https://odra.dev/docs/migrations/to-2.11.0)).
 
+**Check the read proxies first** — every read of the page goes through them, and when they are
+down nothing you build will show contract state:
+
+```bash
+${CLAUDE_SKILL_DIR}/scripts/check-proxies.sh testnet
+```
+
+On `DOWN`, tell the user before building the page: it is an outage of the public endpoints, not
+something in the project, and the reads (`check-reads.mjs`, the page) will fail until it is over.
 
 **Without testnet:** the page can be developed against a local NCTL node — reads only, since
 wallets do not send transactions to a local network. Run `/odra-plugin:setup-nctl`, then its
@@ -99,7 +108,7 @@ cd web && npm install
 | File | Role | Edit? |
 | --- | --- | --- |
 | `src/network.ts` | testnet/mainnet endpoints, explorer links, CSPR.click app id | only to add a network setting |
-| `src/casper.ts` | starts the client and CSPR.click with its top bar, account tracking, `send`, `parseCspr`, `formatCspr` | only the account menu (below) |
+| `src/casper.ts` | starts the client and CSPR.click with its top bar, account tracking, `send`, `readOr`, `describeReadError`, `addr`, `parseCspr`, `formatCspr` | only the account menu (below) |
 | `src/main.ts` | the page logic — a working skeleton for `<MainContract>` | **yes, this is the app** |
 | `index.html`, `src/style.css` | the page | **yes** |
 
@@ -115,14 +124,23 @@ In `main.ts`:
   return typed values — `U512`/`U256` objects (not numbers), `Address | undefined` for an `Option`,
   `bigint` for `u64`. An `Address` is shown with `.value` (`address.toString()` is JSON); build one
   from the connected account with `account.address`, numbers with `U256.fromBigInt(1n)`. An
-  address reads `entity-account-<hex>` or `hash-<hex>`; link it with `addressUrl()` from
-  `network.ts`, and compare it with `currentAccount()?.address.value` to mark "you".
+  address reads `entity-account-<hex>` or `contract-package-<hex>`; link it with `addressUrl()`
+  from `network.ts`, and compare it with `currentAccount()?.address.value` to mark "you".
+- **Read each value on its own** (one `try`/`catch` per getter, as the comment in `refresh()`
+  shows) and report a failure with `describeReadError("<what>", e)` from `casper.ts`: one failing
+  read then leaves the rest of the page drawn, and the status line says which value failed and
+  whether the contract refused or the read proxy did not answer.
 - **A client call frees every `Address`, `U256` and `U512` passed to it.** The `.d.ts` does not
   say so (`balanceOf(address: Address)`), but the object is moved into the call. Use it again
   (`balanceOf(me)` and then `me.value`, or the same `Address` in a second call) and the page stops
   with `null pointer passed to rust`. Keep addresses as strings and amounts as `bigint`, and build
-  a fresh object for each call: `const addr = (s: string) => new Address(s)`, then
-  `contract.balanceOf(addr(me))`. Values *returned* by a getter are yours to keep.
+  a fresh object for each call with `addr()` from `casper.ts`: `contract.balanceOf(addr(me))`.
+  Values *returned* by a getter are yours to keep.
+- **Never `new Address(x.value)`** on Odra 2.11: `.value` writes `entity-account-…` /
+  `contract-package-…`, and the 2.11 client cannot parse those back
+  (`Could not create Address from string …: VmError(Deserialization)`; fixed in Odra 2.12).
+  `addr()` accepts every form, so a string from `.value`, a form field or `contracts.<chain>.json`
+  all work.
 - **A getter that reverts rejects its promise.** Where "not there" is an expected answer, wrap
   the read: `await readOr([], () => contract.tokenMetadata(id))`. Of the `Cep95` getters,
   `tokenMetadata` and `approvedFor` revert for a token that does not exist (`User(40005)`);
@@ -191,9 +209,13 @@ Things that break the wallet connection — the template gets them right, keep t
 ## Step 4 — Run and check it
 
 ```bash
+${CLAUDE_SKILL_DIR}/scripts/sync-contracts.sh   # from the project root: the addresses of the last deploy
 cd web && npm run build      # type-checks against the generated client, then bundles
 npm run dev                  # http://localhost:5173
 ```
+
+Run them in this order before every check below, and again after every deploy or upgrade: a page
+built with old addresses reads the old contract (or none) and every check after it is wasted.
 
 `npm run build` must pass before you say the app works. `npm install` may warn that esbuild's
 install script is not approved; the build works regardless.
@@ -252,6 +274,8 @@ When a read fails, open the browser console; the usual causes:
 | Message | Cause |
 | --- | --- |
 | `null pointer passed to rust` | an `Address`/`U256`/`U512` was used again after a client call freed it: build a fresh one per call (Step 3) |
+| `Could not create Address from string entity-account-…: VmError(Deserialization)` (or `contract-package-…`) | `new Address()` got a string from `.value` on Odra 2.11: build it with `addr()` from `casper.ts` (Step 3) |
+| `Could not read …: no answer from <host>`, every read at once | the read proxy is down or does not serve `speculative_exec`: run `check-proxies.sh` (top of this skill) |
 | `WASM_CLIENT_SK was empty at build time` | client built without `build-client.sh` |
 | `no such addressable entity` | the reader account has never been funded on this network |
 | `RuntimeError: unreachable`, and the page waits forever | the client was built with odra-wasm-client 2.10: bump the project to Odra 2.11, delete `<project>_client/Cargo.lock`, run `build-client.sh` |

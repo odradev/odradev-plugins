@@ -34,11 +34,16 @@ Do testnet first; mainnet uses the same steps with real CSPR and the user's expl
 > you receive "LP tokens" that redeem your share later. More in the pot means steadier prices; a
 > tiny pool moves a lot with every trade.
 
-Then ask (this is the user's money and their price, never yours to choose on mainnet):
+Then ask, in this order (this is the user's money and their price, never yours to choose on
+mainnet):
 
-- how many tokens and how much CSPR go into the pool — on testnet propose a small default such as
-  1,000 tokens + 10 CSPR and go ahead;
-- on mainnet also say the cost below and wait for a yes.
+1. **whether to list the token at all**, with the cost below: creating the pool consumes about
+   410 CSPR, also on testnet, where that is a large part of a faucet-funded account and leaves
+   less for testing the app. Check the balance first (`balance.sh` from `setup-account`) and say
+   what would remain. On a no, skip the pool and say how to do it later;
+2. how many tokens and how much CSPR go into the pool — on testnet propose a small default such as
+   1,000 tokens + 10 CSPR;
+3. on mainnet wait for an explicit yes to the cost and the amounts before sending anything.
 
 ### Cost
 

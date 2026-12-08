@@ -176,7 +176,9 @@ moment the whole thing becomes real — do not skip it, and wait for them.
 ## Phase 6 — Make the tokens visible
 
 Only if the project created tokens: `/odra-plugin:list-token`. A fungible token gets a liquidity
-pool on CSPR.trade (testnet); NFTs are checked on the explorer and the wallet (or, without a
+pool on CSPR.trade (testnet), but only after the user said yes to listing it at all: creating the
+pool costs about 410 test CSPR, so ask that first, with the cost and what would remain on the
+account, before asking for the pool's size. NFTs are checked on the explorer and the wallet (or, without a
 browser, with the CLI getters). Skip the phase, and
 say so, for a project without tokens.
 

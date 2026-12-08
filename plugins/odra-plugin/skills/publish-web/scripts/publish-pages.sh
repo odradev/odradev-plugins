@@ -36,7 +36,12 @@ SLUG="$(printf '%s' "$ORIGIN" | sed -nE 's#^(git@github\.com:|ssh://git@github\.
 # 0. Is the app id registered for the address the site will have, and for this network?
 # CSPR.click answers the page's own request for the application only from a registered origin.
 if [ -n "$SLUG" ]; then
-  SITE_ORIGIN="$(gh api "repos/$SLUG/pages" -q .html_url 2>/dev/null | sed -E 's#^(https?://[^/]+).*#\1#' || true)"
+  # Without Pages (the first publish) gh prints the 404 body on stdout: use the answer only when
+  # the request succeeded, otherwise the site gets the default address of a new Pages site.
+  SITE_ORIGIN=
+  if PAGES_URL="$(gh api "repos/$SLUG/pages" -q .html_url 2>/dev/null)"; then
+    SITE_ORIGIN="$(printf '%s' "$PAGES_URL" | sed -nE 's#^(https?://[^/]+).*#\1#p')"
+  fi
   [ -n "$SITE_ORIGIN" ] || SITE_ORIGIN="https://$(printf '%s' "${SLUG%%/*}" | tr '[:upper:]' '[:lower:]').github.io"
   APP_JSON="$(curl -sS -m 20 -H "Origin: $SITE_ORIGIN" "https://accounts.cspr.click/api/application/$APP_ID.json" 2>/dev/null || true)"
   case "$APP_JSON" in

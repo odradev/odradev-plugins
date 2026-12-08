@@ -257,8 +257,13 @@ Global options:
 | `--json` | machine-readable output for read commands; errors and progress stay plain text, so parse the last JSON object in stdout |
 | `--state-root-hash <HEX>` | answer every read from the chain state at that root; `deploy`, `transfer` and mutating calls fail while it is set (2.10) |
 
-`contract` call options: `--gas <motes or 'X.Y cspr'>` (also `400cspr`), `--attached_value <U512>`
-for payable entry points, `-p, --print-events`.
+`contract` call options: `--gas <motes or 'X.Y cspr'>` (also `400cspr`), `--attached_value <motes
+or 'X.Y cspr'>` for payable entry points, `-p, --print-events`.
+
+Only those two options take the `cspr` suffix. An entry point or init argument of type `U512`
+(`--amount`, `--price`, …) is **raw motes**: `--amount 20000000000` for 20 CSPR; `--amount 20cspr`
+fails with `Expected: DECIMAL` (odra#926). `U256`/`U128` arguments are plain integers in the
+token's smallest unit as well (with 18 decimals, 1 token is `1000000000000000000`).
 
 Examples:
 

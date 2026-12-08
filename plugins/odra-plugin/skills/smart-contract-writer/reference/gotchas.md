@@ -243,6 +243,14 @@ obvious sense.
 - **An account that never received CSPR does not exist**: every CLI command panics with
   `Couldn't get purse uref for address`. Fund it first.
 - **`cspr!(1)` is a `u64`** (motes). For a `U512` init argument write `cspr!(1).into()`.
+- **A new contract has no purse until it first moves CSPR.** Its `__contract_main_purse` is
+  created on chain by the first payable call, `transfer_tokens` or `self_balance` inside a
+  transaction. Until then, on livenet, a getter that calls `self.env().self_balance()` panics with
+  `Failed to get balance: … Contract missing __contract_main_purse named key`, and so does
+  `env.balance_of(&contract)` (odra#925); the web client's `getBalance` of it rejects. Treat the
+  error as a zero balance, or make the first payable call before reading it.
+- **CLI arguments of type `U512` are motes**: `--amount 20000000000`, not `--amount 20cspr` (only
+  `--gas` and `--attached_value` take the suffix; see `core/cli.md`).
 - **`ODRA_LOG_LEVEL=debug`** prints the full transaction JSON before it is sent — the fastest way to
   see what was actually signed — and every retried read.
 
