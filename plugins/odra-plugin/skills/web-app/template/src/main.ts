@@ -1,20 +1,16 @@
 // The page of the dapp. Everything specific to the contracts lives in this file; casper.ts and
 // network.ts stay as they are.
 import { AccountInfo, TransactionResult, __CONTRACT__WasmClient } from "contract-client";
-import {
-  Casper,
-  currentAccount,
-  describeReadError,
-  prepareRead,
-  short,
-  startCasper,
-} from "./casper";
+import { Casper, currentAccount, describeReadError, short, startCasper } from "./casper";
+// Also in ./casper: formatMotes (an amount read from storage), readOr, addr, parseCspr.
 import { contractUrl, transactionUrl } from "./network";
+import { Storage, openStorage } from "./reader";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 let casper: Casper;
 let contract: __CONTRACT__WasmClient;
+let storage: Storage;
 
 function setStatus(text: string, kind: "" | "ok" | "err" = "", link?: string) {
   const status = $("status");
@@ -32,17 +28,19 @@ function setStatus(text: string, kind: "" | "ok" | "err" = "", link?: string) {
 
 /** Reads the contract and draws it. Called at start and after every successful transaction. */
 async function refresh() {
-  prepareRead();
-  // Read entry points here, one `await contract.<getter>()` each, and put the values on the page.
+  // Read the stored fields here, one `await storage.read("<field path>", ...keys)` each, and put
+  // the values on the page. The paths are in storage.fields() and in the schema file
+  // (public/schemas/__CONTRACT__.json); values come as text, `null` if never written.
   // Each read on its own, so one that fails leaves the rest of the page drawn and says which:
   //   try {
-  //     $("supply").textContent = formatCspr(await contract.totalSupply());
+  //     $("supply").textContent = formatMotes(await storage.read("total_supply"));
   //   } catch (e) {
   //     setStatus(describeReadError("the total supply", e), "err");
   //   }
-  // A getter that reverts when the thing is not there goes through readOr() from ./casper:
-  //   const metadata = await readOr([], () => contract.tokenMetadata(id));
-  $("summary").textContent = "Connected to the contract.";
+  // A mapping takes its keys after the path; an address key as `keyOf(...)` from ./reader:
+  //   const mine = await storage.read("balances", keyOf(account.address.value));
+  await storage.contractHash();
+  $("summary").textContent = `Connected to the contract (${storage.fields().length} readable fields).`;
 }
 
 /**
@@ -50,7 +48,7 @@ async function refresh() {
  * account itself; parts of the page about the visitor ("your balance") are read in refresh().
  */
 function onAccount(_account: AccountInfo | null) {
-  if (contract) refresh().catch(console.error);
+  if (storage) refresh().catch(console.error);
 }
 
 /** Turns a failed transaction into a sentence. Map the contract's error codes here. */
@@ -92,6 +90,7 @@ async function main() {
   casper = await startCasper("__TITLE__", { onAccount, onTransaction });
   const info = casper.contracts.get("__CONTRACT__");
   contract = new __CONTRACT__WasmClient(casper.client, info.address);
+  storage = await openStorage("__CONTRACT__", info.package_hash);
 
   const link = $<HTMLAnchorElement>("contract-link");
   link.textContent = short(info.package_hash);

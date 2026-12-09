@@ -110,7 +110,7 @@ Projects generated from the Odra 2.10 templates already ignore `.env`, `*.env` a
 
 ---
 
-## Step 6b — For a web app: enable speculative execution (optional)
+## Step 6b — For a web app: allow the page to call the node (optional)
 
 Only when a web page (the `web-app` skill) will read contracts from this node:
 
@@ -118,10 +118,11 @@ Only when a web page (the `web-app` skill) will read contracts from this node:
 ${CLAUDE_SKILL_DIR}/scripts/enable-speculative.sh
 ```
 
-A plain NCTL node does not serve the `speculative_exec` RPC the generated wasm client reads
-contract state with, and refuses cross-origin requests from a page. The script turns both on for
-node 1 (speculative RPC at `http://localhost:25101`) and restarts it. It has to be run again after
-the container is recreated. Skip it for CLI-only work.
+A plain NCTL node refuses cross-origin requests, so a page served from another port cannot read
+it. The script allows them on node 1's RPC and restarts it; it also turns on the
+`speculative_exec` RPC (`http://localhost:25101`), which only the generated client's getters use
+(`web-app`, "Getters"). It has to be run again after the container is recreated. Skip it for
+CLI-only work.
 
 ---
 
@@ -145,7 +146,7 @@ To stop: docker stop mynctl
 | 11101 | JSON-RPC        |
 | 14101 | REST API        |
 | 18101 | SSE (events)    |
-| 25101 | Speculative RPC |
+| 25101 | Speculative RPC (after `enable-speculative.sh`) |
 
 ## Edge Cases
 

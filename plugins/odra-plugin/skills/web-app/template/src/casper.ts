@@ -13,6 +13,7 @@ import init, {
   setGas,
 } from "contract-client";
 import { CSPR_CLICK_APP_ID, NETWORK, NETWORK_NAME, OTHER_SITES, accountUrl } from "./network";
+import { NodeError } from "./reader";
 
 const CSPR_CLICK_VERSION = "2.1.0";
 export const MOTES_PER_CSPR = 1_000_000_000n;
@@ -41,7 +42,10 @@ export const currentAccount = () => account;
  */
 export async function startCasper(appName: string, handlers: Handlers): Promise<Casper> {
   await init();
-  const client = new OdraWasmClient(NETWORK.rpcUrl, NETWORK.speculativeRpcUrl, NETWORK.chainName);
+  // The client builds and signs transactions (CSPR.click sends them); the page reads through
+  // reader.ts. Its own node calls (getBalance) and getters need NETWORK.rpcUrl and
+  // NETWORK.speculativeRpcUrl, which testnet and mainnet leave empty.
+  const client = new OdraWasmClient(NETWORK.rpcUrl ?? "", NETWORK.speculativeRpcUrl, NETWORK.chainName);
   const contracts = await Contracts.fromPath(NETWORK.contractsPath);
 
   const setAccount = (next: AccountInfo | null) => {
@@ -175,29 +179,39 @@ export async function send(
   return call();
 }
 
-/** Reads need a gas limit too, although nothing is paid: they are simulated, not sent. */
+/**
+ * Only for the generated client's getters (speculative execution, `VITE_SPECULATIVE_RPC_URL`):
+ * they need a gas limit too, although nothing is paid. Reads through reader.ts need nothing.
+ */
 export function prepareRead(gasCspr = 5) {
   setGas(BigInt(gasCspr) * MOTES_PER_CSPR);
 }
 
 /**
- * Runs a read that may have nothing to return, and gives `fallback` instead of failing.
- * Use it for getters that revert when the thing looked up does not exist. It hides every other
- * failure of that read too, so not for getters that always answer.
+ * Runs a read that may fail for an expected reason, and gives `fallback` instead. For a stored
+ * field use `(await storage.read(...)) ?? fallback` instead: a field never written reads `null`.
+ * This one hides every other failure of the read too (the network as well).
  */
 export function readOr<T>(fallback: T, call: () => Promise<T>): Promise<T> {
   return call().catch(() => fallback);
 }
 
 /**
- * A failed read in words for the status line: which value, and why. A getter that reverted is
- * the contract's answer; anything else is the network, so name the node the page reads from (the
- * public proxy can be down, and then every read fails the same way).
+ * A failed read in words for the status line: which value, and why. Where the page reads from
+ * is named when that is the problem (no answer, or the CSPR.click proxy refusing with 403: off
+ * for this app id, or the method not on its list); otherwise the message is the node's or the
+ * reader's (a field path or key the schema does not know, a getter that reverted).
  */
 export function describeReadError(what: string, e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);
-  if (text.includes("Speculative execution failed")) return `Could not read ${what}: ${text}`;
-  return `Could not read ${what}: no answer from ${new URL(NETWORK.speculativeRpcUrl).host} (${text})`;
+  if (e instanceof NodeError && e.status === 403) {
+    const fix =
+      CSPR_CLICK_APP_ID === "csprclick-template"
+        ? "the development app id has no proxy: build with VITE_CSPR_CLICK_APP_ID"
+        : "turn on RPC node for this app id in console.cspr.build and allow the read methods";
+    return `Could not read ${what}: the CSPR.click proxy refused (${fix})`;
+  }
+  return `Could not read ${what}: ${text}`;
 }
 
 /**
@@ -220,6 +234,18 @@ export function parseCspr(text: string): U512 | null {
   if (!match) return null;
   const motes = BigInt(match[1]) * MOTES_PER_CSPR + BigInt((match[2] ?? "").padEnd(9, "0"));
   return U512.fromBigInt(motes);
+}
+
+/**
+ * A CSPR amount read from storage (motes as text, `null` if never written) -> "12.50 CSPR".
+ * Rounds down; no floating point.
+ */
+export function formatMotes(motes: string | null, precision = 2): string {
+  if (motes === null) return "–";
+  const value = BigInt(motes);
+  const whole = value / MOTES_PER_CSPR;
+  const fraction = (value % MOTES_PER_CSPR).toString().padStart(9, "0").slice(0, precision);
+  return `${whole.toLocaleString("en-US")}${precision > 0 ? `.${fraction}` : ""} CSPR`;
 }
 
 /** Motes -> "12.50 CSPR". */

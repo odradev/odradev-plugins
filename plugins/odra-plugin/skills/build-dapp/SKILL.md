@@ -204,7 +204,7 @@ and commands, not a generic tutorial:
 4. **Change it** — where the rules are written down (`tests/features/`, readable without knowing
    Rust), how to run the tests, redeploy or upgrade, regenerate the client, publish the
    page again (with the CSPR.click app id).
-5. **Accounts and keys** — which key files exist, what each is for (deployer, reader), which are
+5. **Accounts and keys** — which key files exist, what each is for (deployer), which are
    secret, what must be backed up.
 6. **Going to mainnet** — the checklist from `/odra-plugin:go-mainnet`, with this project's costs
    as measured on testnet, and what changes for real users.
