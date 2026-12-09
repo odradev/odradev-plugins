@@ -127,7 +127,8 @@ needed for a typical contract. Requirements to pass on:
   after, and that the contract holds zero when everything is settled;
 - time-based rules as `When 1 day passes` steps;
 - read-only entry points for everything the page will show (current state, deadlines, prices,
-  owners) — the web app can only display what a getter returns;
+  owners), kept in stored fields: the web app reads the fields (a value only a getter computes,
+  it has to compute again in the page);
 - an event for every state change;
 - the template's sample contract (`src/token.rs` / `src/flipper.rs`) deleted and replaced by the
   product's own module — do not build on top of `MyToken`; `Odra.toml`, `src/lib.rs` and the
@@ -204,7 +205,7 @@ and commands, not a generic tutorial:
 4. **Change it** — where the rules are written down (`tests/features/`, readable without knowing
    Rust), how to run the tests, redeploy or upgrade, regenerate the client, publish the
    page again (with the CSPR.click app id).
-5. **Accounts and keys** — which key files exist, what each is for (deployer, reader), which are
+5. **Accounts and keys** — which key files exist, what each is for (deployer), which are
    secret, what must be backed up.
 6. **Going to mainnet** — the checklist from `/odra-plugin:go-mainnet`, with this project's costs
    as measured on testnet, and what changes for real users.
