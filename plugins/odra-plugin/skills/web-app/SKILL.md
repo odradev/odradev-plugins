@@ -33,7 +33,7 @@ release/2.12.0`, or in `Cargo.toml`:
 
 **Without testnet:** the page can be developed against a local NCTL node — reads only, since
 wallets do not send transactions to a local network. Run `/odra-plugin:setup-nctl`, then its
-`enable-speculative.sh` (a plain NCTL node refuses cross-origin requests; the page reads it
+`enable-cors.sh` (a plain NCTL node refuses cross-origin requests; the page reads it
 directly, without CSPR.click's proxy or an app id), deploy with `deploy.sh nctl`, and start the page
 with `VITE_NETWORK=nctl npm run dev`. Useful for building the page before the user has test CSPR;
 the wallet flow and the proxy still have to be checked on testnet.
@@ -89,16 +89,10 @@ regenerates the contract schemas itself (no separate `cargo odra schema`): the r
 for the field paths. Commit `<project>_client/` and `<project>_reader/` without their `pkg-web/`
 and `target/`: build output, git-ignored by the script.
 
-### Getters (optional, advanced)
-
-The generated client also has a method per getter (`contract.totalSupply()`). Those run the
-getter on a node with `speculative_exec`, which CSPR.click's proxy does not route: on testnet and
-mainnet they fail unless the user runs or rents a node that serves it. Do not use them in the
-page; read the stored fields instead (Step 3). Only if the user asks for them:
-`build-client.sh --speculative` compiles a throwaway "reader" key into the client (public to every
-visitor, funded with a few CSPR, never the deployer's), and the site is built with
-`VITE_SPECULATIVE_RPC_URL=<node>`. On NCTL, `enable-speculative.sh` provides one at
-`http://localhost:25101`.
+**Do not call the client's getter methods** (`contract.totalSupply()`): they run the getter by
+speculative execution on a node, which CSPR.click's proxy does not offer and the template does not
+set up, so they fail. Read the stored fields instead (Step 3); a value only a getter computes is
+computed in `main.ts` from the fields it uses.
 
 ## Step 2 — Scaffold `web/`
 

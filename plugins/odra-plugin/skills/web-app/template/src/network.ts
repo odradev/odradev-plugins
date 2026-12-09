@@ -12,28 +12,19 @@ export interface Network {
    * (console.cspr.build).
    */
   rpcUrl?: string;
-  /**
-   * Optional: a node that serves `speculative_exec`, for the generated client's getters. The page
-   * does not need one; it reads stored fields (reader.ts). Set `VITE_SPECULATIVE_RPC_URL` to use
-   * the getters.
-   */
-  speculativeRpcUrl: string;
   /** Block explorer. */
   explorerUrl: string;
   /** Addresses of the deployed contracts, written by `sync-contracts.sh`. */
   contractsPath: string;
 }
 
-const SPECULATIVE_RPC_URL: string | undefined = import.meta.env.VITE_SPECULATIVE_RPC_URL;
-
 const NETWORKS: Record<string, Network> = {
-  // A local NCTL node, after setup-nctl's enable-speculative.sh (it allows cross-origin requests).
+  // A local NCTL node, after setup-nctl's enable-cors.sh (it allows cross-origin requests).
   // Reads only: wallets do not send transactions to a local network.
   nctl: {
     label: "NCTL",
     chainName: "casper-net-1",
     rpcUrl: "http://localhost:11101",
-    speculativeRpcUrl: SPECULATIVE_RPC_URL ?? "http://localhost:25101",
     explorerUrl: "https://testnet.cspr.live",
     contractsPath: "./contracts.casper-net-1.json",
   },
@@ -41,14 +32,12 @@ const NETWORKS: Record<string, Network> = {
   testnet: {
     label: "Testnet",
     chainName: "casper-test",
-    speculativeRpcUrl: SPECULATIVE_RPC_URL ?? "",
     explorerUrl: "https://testnet.cspr.live",
     contractsPath: "./contracts.casper-test.json",
   },
   mainnet: {
     label: "Mainnet",
     chainName: "casper",
-    speculativeRpcUrl: SPECULATIVE_RPC_URL ?? "",
     explorerUrl: "https://cspr.live",
     contractsPath: "./contracts.casper.json",
   },

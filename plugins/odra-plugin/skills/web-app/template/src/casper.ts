@@ -43,9 +43,10 @@ export const currentAccount = () => account;
 export async function startCasper(appName: string, handlers: Handlers): Promise<Casper> {
   await init();
   // The client builds and signs transactions (CSPR.click sends them); the page reads through
-  // reader.ts. Its own node calls (getBalance) and getters need NETWORK.rpcUrl and
-  // NETWORK.speculativeRpcUrl, which testnet and mainnet leave empty.
-  const client = new OdraWasmClient(NETWORK.rpcUrl ?? "", NETWORK.speculativeRpcUrl, NETWORK.chainName);
+  // reader.ts. The client's own node calls (getBalance) need NETWORK.rpcUrl, which testnet and
+  // mainnet leave empty. Its getter methods are not used: they need a node with speculative
+  // execution, so no such node is given (the second argument).
+  const client = new OdraWasmClient(NETWORK.rpcUrl ?? "", "", NETWORK.chainName);
   const contracts = await Contracts.fromPath(NETWORK.contractsPath);
 
   const setAccount = (next: AccountInfo | null) => {
@@ -180,14 +181,6 @@ export async function send(
 }
 
 /**
- * Only for the generated client's getters (speculative execution, `VITE_SPECULATIVE_RPC_URL`):
- * they need a gas limit too, although nothing is paid. Reads through reader.ts need nothing.
- */
-export function prepareRead(gasCspr = 5) {
-  setGas(BigInt(gasCspr) * MOTES_PER_CSPR);
-}
-
-/**
  * Runs a read that may fail for an expected reason, and gives `fallback` instead. For a stored
  * field use `(await storage.read(...)) ?? fallback` instead: a field never written reads `null`.
  * This one hides every other failure of the read too (the network as well).
@@ -200,7 +193,7 @@ export function readOr<T>(fallback: T, call: () => Promise<T>): Promise<T> {
  * A failed read in words for the status line: which value, and why. Where the page reads from
  * is named when that is the problem (no answer, or the CSPR.click proxy refusing with 403: off
  * for this app id, or the method not on its list); otherwise the message is the node's or the
- * reader's (a field path or key the schema does not know, a getter that reverted).
+ * reader's (a field path or key the schema does not know).
  */
 export function describeReadError(what: string, e: unknown): string {
   const text = e instanceof Error ? e.message : String(e);

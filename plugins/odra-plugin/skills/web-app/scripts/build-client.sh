@@ -4,14 +4,9 @@
 #     `cargo odra generate-client`), which builds the transactions the wallet signs;
 #   - <project>_reader/pkg-web: odra-storage-reader, which decodes the contracts' stored fields
 #     for the page's reads (src/reader.ts), from the same Odra version as the project.
-# Usage: build-client.sh [--speculative]
+# Usage: build-client.sh
 # Run from the Odra project root, again after every change of an entry point, event, error or
 # stored field, and after changing the Odra version.
-#
-# --speculative also makes the generated getters work (they read by simulating a call with
-# speculative_exec). A simulated call must be signed, so this creates a "reader" key and compiles
-# it into the client, where every visitor can see it: a dedicated throwaway key
-# (keys/reader_secret_key.pem), never the deployer's. The page does not need it.
 set -euo pipefail
 
 [ -f Odra.toml ] || { echo "Error: run this from the Odra project root (no Odra.toml here)." >&2; exit 1; }
@@ -21,16 +16,7 @@ command -v wasm-pack >/dev/null || { echo "Error: wasm-pack is not installed. In
 # needs a Cargo.lock, which a project that was never built does not have yet.
 ODRA_ID="$(cargo pkgid odra 2>/dev/null || { cargo generate-lockfile >/dev/null 2>&1 && cargo pkgid odra 2>/dev/null; } || true)"
 
-SPECULATIVE=0
-case "${1:-}" in
-  "") ;;
-  --speculative) SPECULATIVE=1 ;;
-  *) echo "Usage: build-client.sh [--speculative]" >&2; exit 1 ;;
-esac
-
-SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
-ACCOUNT_SCRIPTS="$SCRIPTS/../../setup-account/scripts"
-READER_KEY="${READER_KEY:-keys/reader_secret_key.pem}"
+[ $# -eq 0 ] || { echo "Usage: build-client.sh" >&2; exit 1; }
 
 # The crates `cargo odra generate-client` and this script create are named after the project.
 PROJECT=$(cargo metadata --no-deps --format-version 1 2>/dev/null \
@@ -69,23 +55,6 @@ case "$ODRA_ID" in
   *) echo "Error: cannot tell where the project's odra crate comes from ($ODRA_ID)." >&2; exit 1 ;;
 esac
 
-if [ "$SPECULATIVE" -eq 1 ]; then
-  if [ ! -f "$READER_KEY" ]; then
-    "$ACCOUNT_SCRIPTS/new-key.sh" "$READER_KEY" >/dev/null
-    echo "Created the reader key $READER_KEY." >&2
-  fi
-  if [ -n "$(git rev-parse --is-inside-work-tree 2>/dev/null)" ] && ! git check-ignore -q "$READER_KEY"; then
-    echo "Warning: $READER_KEY is not git-ignored. Add its directory to .gitignore." >&2
-  fi
-  for ENV_FILE in *.env; do
-    [ -f "$ENV_FILE" ] || continue
-    if grep -q "SECRET_KEY_PATH=$READER_KEY\$" "$ENV_FILE"; then
-      echo "Error: $READER_KEY is the deployer key of $ENV_FILE. The reader key becomes public; use a separate one." >&2
-      exit 1
-    fi
-  done
-fi
-
 # Both crates are built on their own; keep their build output out of git.
 if [ -f .gitignore ] && ! grep -q "_client/target" .gitignore; then
   printf '\n# generated contract client: build output\n/*_client/target\n/*_client/pkg-web\n' >> .gitignore
@@ -94,13 +63,10 @@ if [ -f .gitignore ] && ! grep -q "_reader/target" .gitignore; then
   printf '\n# storage reader for the web app: build output\n/*_reader/target\n/*_reader/pkg-web\n' >> .gitignore
 fi
 
-if [ "$SPECULATIVE" -eq 1 ]; then
-  WASM_CLIENT_SK="$(cat "$READER_KEY")" cargo odra generate-client
-  echo "Reader account (public key): $("$ACCOUNT_SCRIPTS/public-key.sh" "$READER_KEY")" >&2
-else
-  echo "Building the client without a reader key: the warning 'WASM_CLIENT_SK is not set' is expected." >&2
-  cargo odra generate-client
-fi
+# The client only builds transactions; its getter methods are not used (they need a node with
+# speculative execution and a key compiled into the page), so it is built without that key.
+echo "The warning 'WASM_CLIENT_SK is not set' is expected: the page does not use the client's getters." >&2
+cargo odra generate-client
 
 # The reader: a crate that only re-exports odra-storage-reader, so wasm-pack builds it for the web.
 READER_DIR="${PROJECT}_reader"

@@ -127,7 +127,8 @@ needed for a typical contract. Requirements to pass on:
   after, and that the contract holds zero when everything is settled;
 - time-based rules as `When 1 day passes` steps;
 - read-only entry points for everything the page will show (current state, deadlines, prices,
-  owners) — the web app can only display what a getter returns;
+  owners), kept in stored fields: the web app reads the fields (a value only a getter computes,
+  it has to compute again in the page);
 - an event for every state change;
 - the template's sample contract (`src/token.rs` / `src/flipper.rs`) deleted and replaced by the
   product's own module — do not build on top of `MyToken`; `Odra.toml`, `src/lib.rs` and the
