@@ -105,7 +105,10 @@ Then translate, for yourself, into a design. Guidance that prevents the usual wr
 1. `/odra-plugin:check-env` — install what is missing before going on, including its optional
    Node.js and `wasm-pack` rows (the web app needs them); Docker is not needed for this flow.
 2. `/odra-plugin:new-project` — template by what is owned: `cep95` for NFTs, `cep18` for a
-   fungible token, `full` otherwise. Name the project after the product, in `snake_case`.
+   fungible token, `full` otherwise. Name the project after the product, in `snake_case`. Odra
+   from a git branch (a version not on crates.io yet) is `-s <branch>`, e.g.
+   `cargo odra new -n my_app -t cep18 -s release/2.12.0`: it writes git dependencies, so there is
+   no need to copy a template by hand.
 3. Repeat check-env's Rust toolchain and wasm target checks from inside the new project: it pins
    its own toolchain.
 4. `git add -A && git commit` the scaffold. Commit again after each phase that leaves the project

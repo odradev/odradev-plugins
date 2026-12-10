@@ -42,8 +42,9 @@ the page **reads**, and the writes are proved with the CLI. In this order:
    (`/odra-plugin:deploy-to-livenet` explains it).
 3. Steps 1–3 below as written, then Step 4 with `--network nctl` for `check-reads.mjs`,
    `contracts.casper-net-1.json` for the `curl` check, and the page started with
-   `VITE_NETWORK=nctl npm run dev`. NCTL has no block explorer: the template leaves the explorer
-   links out there.
+   `VITE_NETWORK=nctl` written to `web/.env.local` (Vite reads it; a variable in front of
+   `npm run dev` is a command the permissions cannot match), then `npm run dev`. NCTL has no block
+   explorer: the template leaves the explorer links out there.
 4. Each action of the page, once, **from the CLI**:
    `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
    (`--attached_value 5cspr` for a payable entry point).
@@ -269,9 +270,11 @@ node ${CLAUDE_SKILL_DIR}/scripts/check-reads.mjs <MainContract> <path> [<path>=<
 Run it from the project root (`--network nctl` for the local node). It does not go through
 CSPR.click's proxy, which only a browser can use: the page check below covers that.
 
-Running the dev server from an agent: it does not return, so start it in the background and keep
-its PID (`npm run dev > /tmp/web-dev.log 2>&1 & echo $!`), and stop it with `kill <PID>` — a
-`pkill -f` pattern also matches the shell running it. The port is fixed at 5173; if it is taken,
+Running the dev server from an agent: it does not return, so start `npm run dev` (from `web/`)
+with your shell tool's own background mode, which keeps its output and lets you stop it, rather
+than `&` and a redirect into `/tmp` (a command the permissions cannot match). Without such a mode:
+`npm run dev > web-dev.log 2>&1 & echo $!` from `web/`, then `kill <PID>` — a `pkill -f` pattern
+also matches the shell running it. The port is fixed at 5173; if it is taken,
 `npm run dev -- --port 5180` (CSPR.click ids work on any localhost port). When
 checking with `curl`, look at content, not the status code: fetch `contracts.casper-test.json` and
 see your contract's name — another project's server answers 200 as well.
