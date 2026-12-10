@@ -12,8 +12,8 @@ export interface Network {
    * (console.cspr.build).
    */
   rpcUrl?: string;
-  /** Block explorer. */
-  explorerUrl: string;
+  /** Block explorer. Unset (NCTL): no explorer, and the page shows no explorer links. */
+  explorerUrl?: string;
   /** Addresses of the deployed contracts, written by `sync-contracts.sh`. */
   contractsPath: string;
 }
@@ -25,7 +25,6 @@ const NETWORKS: Record<string, Network> = {
     label: "NCTL",
     chainName: "casper-net-1",
     rpcUrl: "http://localhost:11101",
-    explorerUrl: "https://testnet.cspr.live",
     contractsPath: "./contracts.casper-net-1.json",
   },
   // Testnet and mainnet: reads go through CSPR.click's proxy (no rpcUrl).
@@ -64,12 +63,14 @@ export const OTHER_SITES: { label: string; url: string }[] = Object.entries(SITE
 export const CSPR_CLICK_APP_ID: string =
   import.meta.env.VITE_CSPR_CLICK_APP_ID ?? "csprclick-template";
 
-export const transactionUrl = (hash: string) => `${NETWORK.explorerUrl}/transaction/${hash}`;
-export const accountUrl = (publicKey: string) => `${NETWORK.explorerUrl}/account/${publicKey}`;
+// Explorer links. `undefined` on a network without an explorer (NCTL): leave the link out then.
+const explorer = (path: string) => (NETWORK.explorerUrl ? `${NETWORK.explorerUrl}/${path}` : undefined);
+export const transactionUrl = (hash: string) => explorer(`transaction/${hash}`);
+export const accountUrl = (publicKey: string) => explorer(`account/${publicKey}`);
 export const contractUrl = (packageHash: string) =>
-  `${NETWORK.explorerUrl}/contract-package/${packageHash.replace(/^hash-/, "")}`;
+  explorer(`contract-package/${packageHash.replace(/^hash-/, "")}`);
 /** Explorer page of an `Address` value read from a contract (`address.value`). */
 export const addressUrl = (address: string) =>
   address.startsWith("hash-") || address.startsWith("contract-package-")
     ? contractUrl(address.replace(/^contract-package-/, "hash-"))
-    : `${NETWORK.explorerUrl}/account/${address.replace(/^(entity-account-|account-hash-)/, "")}`;
+    : explorer(`account/${address.replace(/^(entity-account-|account-hash-)/, "")}`);
