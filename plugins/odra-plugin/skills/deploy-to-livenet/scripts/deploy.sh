@@ -89,7 +89,7 @@ echo "**Network**: $NETWORK   **Command**: $*   **Exit code**: $EXIT_CODE" >&2
 
 echo "" >&2
 echo "#### Key Events" >&2
-echo "$OUTPUT" | grep -iE 'Deploying|Deploy hash|Contract|package hash|upgraded|Success|Done' >&2 || echo "None" >&2
+echo "$OUTPUT" | grep -iE 'Call result|Deploying|Deploy hash|Contract|package hash|upgraded|Success|Done' >&2 || echo "None" >&2
 
 echo "" >&2
 echo "#### Errors" >&2
