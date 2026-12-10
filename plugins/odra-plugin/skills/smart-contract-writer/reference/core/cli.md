@@ -260,10 +260,14 @@ Global options:
 `contract` call options: `--gas <motes or 'X.Y cspr'>` (also `400cspr`), `--attached_value <motes
 or 'X.Y cspr'>` for payable entry points, `-p, --print-events`.
 
-Only those two options take the `cspr` suffix. An entry point or init argument of type `U512`
-(`--amount`, `--price`, …) is **raw motes**: `--amount 20000000000` for 20 CSPR; `--amount 20cspr`
-fails with `Expected: DECIMAL` (odra#926). `U256`/`U128` arguments are plain integers in the
-token's smallest unit as well (with 18 decimals, 1 token is `1000000000000000000`).
+Since Odra 2.12 every amount takes the same notation (odra#926): a plain whole number is taken as
+it is, and `X.Y cspr` (`20cspr`, `2.5 cspr`) is CSPR converted to motes. That holds for the two
+options above and for entry point and init arguments of every unsigned type from `U32` up
+(`--amount 20cspr` for a `U512`), also struct fields, list elements and `some:<value>`; the help
+shows such a type as `DECIMAL|<X.Y>cspr`. A decimal without the suffix (`--gas 2.5`) is refused.
+A `U256`/`U128` token amount without the suffix is a plain integer in the token's smallest unit
+(with 18 decimals, 1 token is `1000000000000000000`). On Odra 2.11 only `--gas` and
+`--attached_value` take the suffix, and a `U512` argument is raw motes.
 
 Examples:
 

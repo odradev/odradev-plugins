@@ -35,7 +35,7 @@ If `mynctl` is listed, tell the user NCTL is already running and move to step 4.
 ## Step 3 — Start NCTL
 
 ```bash
-docker run --rm -it --cpus=1 --name mynctl -d \
+docker run --rm --cpus=1 --name mynctl -d \
   -p 11101:11101 \
   -p 14101:14101 \
   -p 18101:18101 \
