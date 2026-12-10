@@ -181,8 +181,8 @@ contract and the page are the same ones testnet will get:
 2. Measure before paying, as above, then `/odra-plugin:deploy-to-livenet` to **nctl**
    (`deploy.sh nctl`).
 3. Exercise it from the CLI as in step 4 (`deploy.sh nctl contract <Contract> <entry point> ...`);
-   a second actor signs with the second NCTL key (`ODRA_CASPER_LIVENET_SECRET_KEY_PATH`). NCTL has
-   no explorer, so there are no links to give.
+   a second actor signs with the second NCTL key (`deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`). NCTL has no explorer, so there are no links to give.
 4. Phase 5 still invokes `/odra-plugin:web-app`; it has a section for NCTL. Phases 6 and 7 are
    testnet steps: skip them and say in `GUIDE.md` how to do them later.
 

@@ -47,8 +47,8 @@ the page **reads**, and the writes are proved with the CLI. In this order:
 4. Each action of the page, once, **from the CLI**:
    `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
    (`--attached_value 5cspr` for a payable entry point).
-   Use the second NCTL account for a second actor (`ODRA_CASPER_LIVENET_SECRET_KEY_PATH` pointing
-   at the other key that `nctl.env` lists).
+   A second actor signs with the second NCTL key: `deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`.
 5. `check-page.mjs` again, with `--expect` set to a value the action changed (the new balance, the
    new count): the page drawing the new state proves its reads and its rendering of that action.
 6. Tell the user plainly that the buttons need a wallet and are tried on testnet, and write it in
