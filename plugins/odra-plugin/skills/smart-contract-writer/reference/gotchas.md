@@ -251,8 +251,10 @@ obvious sense.
   that error as a zero balance there.
 - **CLI amounts** (Odra 2.12, odra#926): a plain whole number is taken as it is (motes for a CSPR
   amount), `20cspr` / `2.5 cspr` is CSPR, for every unsigned argument from `U32` up as well as
-  `--gas` and `--attached_value`. A decimal without the suffix (`--gas 2.5`) is refused. On 2.11
-  only `--gas` and `--attached_value` take the suffix; a `U512` argument is raw motes there.
+  `--gas`, `--attached_value` and `transfer --amount`. So `transfer --amount 5` sends 5 motes, not
+  5 CSPR. A decimal without the suffix (`--gas 2.5`) is refused; 2.11 read it as CSPR. On 2.11
+  only `--gas`, `--attached_value` and `transfer --amount` take the suffix; a `U512` argument is
+  raw motes there.
 - **`ODRA_LOG_LEVEL=debug`** prints the full transaction JSON before it is sent — the fastest way to
   see what was actually signed — and every retried read.
 

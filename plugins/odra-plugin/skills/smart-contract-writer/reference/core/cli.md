@@ -243,7 +243,7 @@ its struct name.
 | `inspect <Name>` | prints the entry points, arguments and types of a contract |
 | `storage <Name> [<dotted.path>] [--key k..]` | reads the storage of a contract without calling it; without a path prints the storage layout (2.10) |
 | `print-events <Name> [-n N]` | the most recent events of a contract |
-| `transfer --to <addr> --amount <cspr>` | native CSPR transfer from the caller |
+| `transfer --to <addr> --amount <motes or 'X.Y cspr'>` | native CSPR transfer from the caller; `--amount 5` is 5 motes, write `5cspr` for 5 CSPR |
 | `whoami` | the caller's account address and public key |
 | `config` | the resolved livenet configuration; never prompts, shows what is missing |
 | `completions <shell>` | shell completion script |
@@ -261,10 +261,12 @@ Global options:
 or 'X.Y cspr'>` for payable entry points, `-p, --print-events`.
 
 Since Odra 2.12 every amount takes the same notation (odra#926): a plain whole number is taken as
-it is, and `X.Y cspr` (`20cspr`, `2.5 cspr`) is CSPR converted to motes. That holds for the two
-options above and for entry point and init arguments of every unsigned type from `U32` up
+it is, and `X.Y cspr` (`20cspr`, `2.5 cspr`, any case) is CSPR converted to motes. That holds for the
+two options above, `transfer --amount`, and entry point and init arguments of every unsigned type from `U32` up
 (`--amount 20cspr` for a `U512`), also struct fields, list elements and `some:<value>`; the help
-shows such a type as `DECIMAL|<X.Y>cspr`. A decimal without the suffix (`--gas 2.5`) is refused.
+shows such a type as `DECIMAL|<X.Y>cspr`. A decimal without the suffix (`--gas 2.5`, `--amount 2.5`)
+is refused with a hint to add `cspr`; on 2.11 it was read as CSPR. A whole number of motes in
+`--attached_value` may exceed `u64`.
 A `U256`/`U128` token amount without the suffix is a plain integer in the token's smallest unit
 (with 18 decimals, 1 token is `1000000000000000000`). On Odra 2.11 only `--gas` and
 `--attached_value` take the suffix, and a `U512` argument is raw motes.
