@@ -25,11 +25,9 @@ site with both networks, a Testnet/Mainnet switch. The page does not draw its ow
 
 **Prerequisites:** the contracts are deployed to testnet (`resources/casper-test-contracts.toml`
 exists — `/odra-plugin:deploy-to-livenet`), Node.js 20.19+, `wasm-pack`
-(`cargo install wasm-pack`) and a project on **Odra 2.12 or newer**, or on the Odra git branch
-`release/2.12.0` until 2.12 is out: the storage reader is published from 2.12, and
-`build-client.sh` refuses an older crates.io version. With Odra from git, `cargo odra new ... -s
-release/2.12.0`, or in `Cargo.toml`:
-`odra = { git = "https://github.com/odradev/odra", branch = "release/2.12.0" }` (every `odra*` crate).
+(`cargo install wasm-pack`) and a project on **Odra 2.12 or newer** (`odra = "2.12.0"`, every
+`odra*` crate): the storage reader is published from 2.12, and `build-client.sh` refuses an older
+crates.io version. A project on 2.11 bumps every `odra*` crate to `2.12.0` first.
 
 **Without testnet (local NCTL only).** When the user does not want testnet yet, build the same
 page against a local NCTL node. Wallets do not send transactions to a local network, so on NCTL
@@ -347,7 +345,7 @@ version to GitHub Pages. Two things it takes care of, and that a hand-made publi
 ## Reference
 
 - [Wasm-Client](https://odra.dev/docs/advanced/wasm-client) — the generated client
-- [odra-storage-reader](https://github.com/odradev/odra/tree/release/2.12.0/odra-storage-reader) — the reader behind `src/reader.ts`
+- [odra-storage-reader](https://github.com/odradev/odra/tree/2.12.0/odra-storage-reader) — the reader behind `src/reader.ts`
 - [CSPR.cloud proxies](https://docs.cspr.click/cspr.click-sdk/reference/cloud-proxies) — the RPC proxy the reads go through
 - [CSPR.click documentation](https://docs.cspr.click) ([index for agents](https://docs.cspr.click/llms.txt))
   — providers, UI options, the events behind `casper.ts`;

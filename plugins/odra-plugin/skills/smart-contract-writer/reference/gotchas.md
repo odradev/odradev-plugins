@@ -14,7 +14,7 @@ obvious sense.
   hand produces something that looks right and fails later in ways that read as contract bugs.
 - **`cargo odra new` takes the Odra version from the latest GitHub release**, which can lag crates.io
   for a few days after a release. Check `odra = ` in the generated `Cargo.toml`; pin with
-  `-s 2.11.0` if it is older. With cargo-odra 0.2.x a `workspace` project on Odra 2.9 cannot find its
+  `-s 2.12.0` if it is older. With cargo-odra 0.2.x a `workspace` project on Odra 2.9 cannot find its
   wasm (0.2.x writes it only to the root `wasm/`, where 2.9 does not look).
 - **The project pins a nightly toolchain** in `rust-toolchain.toml` (older projects: a bare
   `rust-toolchain` file). rustup installs it on first build, so the first `cargo odra test` is slow.

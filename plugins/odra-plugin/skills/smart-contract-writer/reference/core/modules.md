@@ -12,7 +12,7 @@ The `odra-modules` crate provides battle-tested implementations of common patter
 
 ```toml
 [dependencies]
-odra-modules = { version = "2.11.0", default-features = false }
+odra-modules = { version = "2.12.0", default-features = false }
 ```
 
 ## Composing modules with `SubModule<T>`
