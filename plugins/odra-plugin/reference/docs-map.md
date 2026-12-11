@@ -2,7 +2,7 @@
 
 Where to look when the plugin's bundled reference does not answer the question.
 
-The skills under `skills/*/reference/` cover the common path for Odra 2.11. This file covers
+The skills under `skills/*/reference/` cover the common path for Odra 2.12. This file covers
 everything else: it maps a question to the page that answers it, so you can fetch one page
 instead of searching the whole site.
 

@@ -7,7 +7,7 @@ developer experience where contracts are plain Rust structs, and multiple backen
 execution: an in-memory VM for fast unit tests, a full Casper execution engine for
 integration tests, and a livenet client for production deployments.
 
-## Project layout (Odra 2.11 templates)
+## Project layout (Odra 2.12 templates)
 
 Single-crate templates (`full`, `blank`, `cep18`, `cep95`):
 
@@ -20,6 +20,7 @@ Single-crate templates (`full`, `blank`, `cep18`, `cep95`):
 | `rust-toolchain.toml` | the pinned nightly |
 | `.env.sample` | livenet configuration template for the CLI |
 | `AGENTS.md`, `CLAUDE.md` | instructions for agents (this plugin) |
+| `README.md`, `CHANGELOG.md` | the project's own; kept current |
 | `wasm/` | built contracts (`<Struct>.wasm`), created by `cargo odra build` |
 | `resources/casper_contract_schemas/` | contract schemas, created by `cargo odra schema` |
 | `resources/<chain>-contracts.toml` | addresses of contracts the CLI deployed |

@@ -96,7 +96,7 @@ filter is applied to scenario names as well, and matched a unit test only.
 When reporting results, list the scenario names that passed: they are the rules the contract is
 shown to keep, in words the user can check.
 
-## Things worth knowing (Odra 2.11)
+## Things worth knowing (Odra 2.12)
 
 - **A test can pin its backend.** `odra_test::env()` follows `-b`; `odra_test::odra_env()` always
   uses OdraVM and `odra_test::casper_env()` always CasperVM. Use `odra_env()` for a module that is

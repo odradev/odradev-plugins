@@ -17,7 +17,7 @@ Scenario: The highest bidder wins the NFT and the owner is paid
 
 This is the default for a project made with this plugin. It runs on
 [cucumber](https://cucumber-rs.github.io/cucumber/main/) with Odra's `odra-bdd` crate, on OdraVM and
-on CasperVM, as part of `cargo odra test`. Needs Odra 2.11.
+on CasperVM, as part of `cargo odra test`. Needs Odra 2.11 or newer.
 
 ## The files
 

@@ -374,8 +374,8 @@ before the transaction is sent.
 
 The public nodes are run by the Casper Association and need no registration. CSPR.cloud needs a
 token (`CSPR_CLOUD_AUTH_TOKEN`, free at <https://console.cspr.build>) and answers
-`401 authorization is not provided` without it; **Odra 2.11 does not send the token**
-(odra#903), so use the public node or a peer with Odra 2.11.
+`401 authorization is not provided` without it. Odra 2.12 sends the token to the node and the event
+stream (odra#904); **Odra 2.11 does not** (odra#903), so with 2.11 use the public node or a peer.
 
 The plugin's `setup-nctl` skill extracts the NCTL keys to `.node-keys/secret_key.pem` (user-1) and
 `.node-keys/secret_key_1.pem` (user-2) and writes `nctl.env`.
