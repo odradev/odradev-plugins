@@ -35,7 +35,7 @@ If `mynctl` is listed, tell the user NCTL is already running and move to step 4.
 ## Step 3 — Start NCTL
 
 ```bash
-docker run --rm -it --cpus=1 --name mynctl -d \
+docker run --rm --cpus=1 --name mynctl -d \
   -p 11101:11101 \
   -p 14101:14101 \
   -p 18101:18101 \
@@ -110,18 +110,17 @@ Projects generated from the Odra 2.10 templates already ignore `.env`, `*.env` a
 
 ---
 
-## Step 6b — For a web app: enable speculative execution (optional)
+## Step 6b — For a web app: allow the page to call the node (optional)
 
 Only when a web page (the `web-app` skill) will read contracts from this node:
 
 ```bash
-${CLAUDE_SKILL_DIR}/scripts/enable-speculative.sh
+${CLAUDE_SKILL_DIR}/scripts/enable-cors.sh
 ```
 
-A plain NCTL node does not serve the `speculative_exec` RPC the generated wasm client reads
-contract state with, and refuses cross-origin requests from a page. The script turns both on for
-node 1 (speculative RPC at `http://localhost:25101`) and restarts it. It has to be run again after
-the container is recreated. Skip it for CLI-only work.
+A plain NCTL node refuses cross-origin requests, so a page served from another port cannot read
+it. The script allows them on node 1's RPC and restarts it. It has to be run again after the
+container is recreated. Skip it for CLI-only work.
 
 ---
 
@@ -145,7 +144,6 @@ To stop: docker stop mynctl
 | 11101 | JSON-RPC        |
 | 14101 | REST API        |
 | 18101 | SSE (events)    |
-| 25101 | Speculative RPC |
 
 ## Edge Cases
 
@@ -153,8 +151,8 @@ To stop: docker stop mynctl
 - **Port conflicts**: If ports are already bound, suggest stopping any existing `mynctl` container first.
 - **Key already exists**: Overwrite silently (or warn the user if they seem cautious about overwriting).
 - **Custom user**: The default key is for `user-1`. If the user wants a different user (user-2, user-3, etc.), substitute in the path: `/home/casper/casper-nctl/assets/net-1/users/user-N/secret_key.pem`.
-- **Not a git repository**: `extract-keys.sh` locates the project root with `git rev-parse`; outside
-  a repository run it from the project root, or tell the user to `git init` first.
+- **No Odra.toml found**: `extract-keys.sh` puts the keys into the project, the nearest directory
+  with `Odra.toml` (a git repository is not needed); run it from inside the project.
 
 ## Reference
 

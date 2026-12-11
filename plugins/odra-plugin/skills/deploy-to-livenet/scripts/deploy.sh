@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Run the project's Odra CLI binary against a Casper network.
-# Usage: deploy.sh <nctl|testnet|mainnet> [cli command and args...]
-#   With no command, runs `deploy`. Examples:
+# Usage: deploy.sh <nctl|testnet|mainnet> [--as <secret key file>] [cli command and args...]
+#   With no command, runs `deploy`. --as signs with another key than the one <network>.env names
+#   (a second actor, e.g. .node-keys/secret_key_1.pem on NCTL). Examples:
 #     deploy.sh nctl
 #     deploy.sh testnet status
 #     deploy.sh nctl upgrade Flipper --gas 400cspr
+#     deploy.sh nctl --as .node-keys/secret_key_1.pem contract Shop buy --attached_value 5cspr
 # Configuration: <network>.env, selected through ODRA_CASPER_LIVENET_ENV (the livenet backend
 # loads it, then .env for anything missing). A legacy .env.<network> file is sourced instead
 # when <network>.env does not exist.
@@ -12,8 +14,13 @@
 
 set -euo pipefail
 
-NETWORK="${1:?Usage: deploy.sh <nctl|testnet|mainnet> [cli command and args...]}"
+NETWORK="${1:?Usage: deploy.sh <nctl|testnet|mainnet> [--as <secret key file>] [cli command and args...]}"
 shift
+SIGNER_KEY=""
+if [ "${1:-}" = "--as" ]; then
+  SIGNER_KEY="${2:?--as needs a secret key file}"
+  shift 2
+fi
 if [ "$#" -eq 0 ]; then
   set -- deploy
 fi
@@ -58,6 +65,16 @@ else
   exit 1
 fi
 
+# --- Signer: --as overrides the key of <network>.env for this call (the variable wins over the file) ---
+if [ -n "$SIGNER_KEY" ]; then
+  if [ ! -f "$SIGNER_KEY" ]; then
+    echo "Error: --as $SIGNER_KEY: no such file (paths are relative to $PROJECT_ROOT)." >&2
+    exit 1
+  fi
+  export ODRA_CASPER_LIVENET_SECRET_KEY_PATH="$SIGNER_KEY"
+  echo "Signing with $SIGNER_KEY..." >&2
+fi
+
 # --- Wasm files (needed by deploy and upgrade) ---
 case "$COMMAND" in
   deploy|upgrade|upgrade-children)
@@ -89,7 +106,7 @@ echo "**Network**: $NETWORK   **Command**: $*   **Exit code**: $EXIT_CODE" >&2
 
 echo "" >&2
 echo "#### Key Events" >&2
-echo "$OUTPUT" | grep -iE 'Deploying|Deploy hash|Contract|package hash|upgraded|Success|Done' >&2 || echo "None" >&2
+echo "$OUTPUT" | grep -iE 'Call result|Deploying|Deploy hash|Contract|package hash|upgraded|Success|Done' >&2 || echo "None" >&2
 
 echo "" >&2
 echo "#### Errors" >&2

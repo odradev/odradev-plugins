@@ -6,18 +6,18 @@ description: >
   client with `cargo odra generate-client` and scaffolds a Vite app around it. Use when the user
   says "web app", "frontend", "UI", "website for the contract", "connect a wallet", "CSPR.click",
   "generate client", "dapp page", or "web-app".
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*),Bash(cargo odra *),Bash(npm *),Bash(npx *),Bash(node *),Bash(ls *),Bash(cat *),Bash(grep *),Read,Write,Edit,AskUserQuestion,WebFetch
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*),Bash(${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/*),Bash(cargo odra *),Bash(npm *),Bash(npx *),Bash(node *),Bash(curl *),Bash(ls *),Bash(cat *),Bash(grep *),Read,Write,Edit,AskUserQuestion,WebFetch
 ---
 
 # Web app for an Odra project
 
-The result is a static site in `web/`: no server of your own, no API keys. It talks to the chain in
-two ways, and both are already wired in the template:
+The result is a static site in `web/`: no server of your own, no API key in the page. It talks to
+the chain in two ways, and both are already wired in the template:
 
 | | How | Needs a wallet |
 | --- | --- | --- |
-| **Reading** contract state | the generated client simulates the getter on a node (`speculative_exec`) through the public proxies at `*-rpc.odra.dev` | no |
-| **Writing** (transactions) | the generated client builds the transaction, [CSPR.click](https://docs.cspr.click) asks the user's wallet to sign and sends it | yes |
+| **Reading** contract state | `src/reader.ts` reads the contract's stored fields from a node and decodes them with the contract's schema file (`odra-storage-reader`); on testnet and mainnet through [CSPR.click](https://docs.cspr.click)'s proxy to CSPR.cloud | no |
+| **Writing** (transactions) | the generated client builds the transaction, CSPR.click asks the user's wallet to sign and sends it | yes |
 
 The wallet side is CSPR.click's own **top bar** across the top of the page: *Sign in* (Casper
 Wallet, Ledger, MetaMask), the account menu once signed in, a light/dark switch and, on a published
@@ -25,37 +25,69 @@ site with both networks, a Testnet/Mainnet switch. The page does not draw its ow
 
 **Prerequisites:** the contracts are deployed to testnet (`resources/casper-test-contracts.toml`
 exists — `/odra-plugin:deploy-to-livenet`), Node.js 20.19+, `wasm-pack`
-(`cargo install wasm-pack`) and a project on **Odra 2.11 or newer** — the client generated for
-2.10 hangs on some reads, and `build-client.sh` refuses it; bump `odra*` in `Cargo.toml` first
-([migration guide](https://odra.dev/docs/migrations/to-2.11.0)).
+(`cargo install wasm-pack`) and a project on **Odra 2.12 or newer**, or on the Odra git branch
+`release/2.12.0` until 2.12 is out: the storage reader is published from 2.12, and
+`build-client.sh` refuses an older crates.io version. With Odra from git, `cargo odra new ... -s
+release/2.12.0`, or in `Cargo.toml`:
+`odra = { git = "https://github.com/odradev/odra", branch = "release/2.12.0" }` (every `odra*` crate).
 
-**Check the read proxies first** — every read of the page goes through them, and when they are
-down nothing you build will show contract state:
+**Without testnet (local NCTL only).** When the user does not want testnet yet, build the same
+page against a local NCTL node. Wallets do not send transactions to a local network, so on NCTL
+the page **reads**, and the writes are proved with the CLI. In this order:
 
-```bash
-${CLAUDE_SKILL_DIR}/scripts/check-proxies.sh testnet
-```
+1. `/odra-plugin:setup-nctl` (starts the node, writes `nctl.env`), then its `enable-cors.sh`: a
+   plain NCTL node refuses cross-origin requests, and the page reads it directly, without
+   CSPR.click's proxy or an app id.
+2. Deploy with `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl`
+   (`/odra-plugin:deploy-to-livenet` explains it).
+3. Steps 1–3 below as written, then Step 4 with `--network nctl` for `check-reads.mjs`,
+   `contracts.casper-net-1.json` for the `curl` check, and the page started with
+   `VITE_NETWORK=nctl` written to `web/.env.local` (Vite reads it; a variable in front of
+   `npm run dev` is a command the permissions cannot match), then `npm run dev`. NCTL has no block
+   explorer: the template leaves the explorer links out there.
+4. Each action of the page, once, **from the CLI**:
+   `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
+   (`--attached_value 5cspr` for a payable entry point).
+   A second actor signs with the second NCTL key: `deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`.
+5. `check-page.mjs` again, with `--expect` set to a value the action changed (the new balance, the
+   new count): the page drawing the new state proves its reads and its rendering of that action.
+6. Tell the user plainly that the buttons need a wallet and are tried on testnet, and write it in
+   `GUIDE.md`.
 
-On `DOWN`, tell the user before building the page: it is an outage of the public endpoints, not
-something in the project, and the reads (`check-reads.mjs`, the page) will fail until it is over.
+**Do not make the buttons work on NCTL by other means.** No signer in the page, the dev server or
+a server of your own, and no mock of `window.csprclick` (in a test or anywhere else) that signs
+with an NCTL key. It is code the user did not ask for, it signs with keys outside the wallet, it
+copies CSPR.click's internals, which change, and it is not what the published site does. The
+template's `transact()` and the generated client are the write path; they are proved on testnet
+with a real wallet.
 
-**Without testnet:** the page can be developed against a local NCTL node — reads only, since
-wallets do not send transactions to a local network. Run `/odra-plugin:setup-nctl`, then its
-`enable-speculative.sh` (a plain NCTL node serves neither `speculative_exec` nor cross-origin
-requests), deploy with `deploy.sh nctl`, fund the reader account there, and start the page with
-`VITE_NETWORK=nctl npm run dev`. Useful for building the page before the user has test CSPR; the
-wallet flow still has to be checked on testnet.
+Run the scripts below by their full path, one per command (`${CLAUDE_SKILL_DIR}/scripts/…`), not
+through a shell variable or chained with `&&`: the skill's permissions match the command as
+written, and a variable or a chain cannot be checked. `node ${CLAUDE_SKILL_DIR}/scripts/….mjs` runs
+the checks from wherever you are; listing the scripts directory is not needed.
 
-On NCTL, test the writes with the project's CLI (`deploy.sh nctl <entry point> ...`). Then check
-that the page shows the new state after its next refresh: that proves the reads and the rendering
-of every action. **Do not build a signer into the page or the dev server** to make the buttons
-work on NCTL. It is code the user did not ask for, it signs with keys outside the wallet, and it
-is not what the published site does. Tell the user plainly that the buttons need a wallet and are
-tried on testnet.
+## Step 0 — The CSPR.click app id (the user does this, once)
+
+On testnet and mainnet the page reads through **CSPR.click's proxy** to CSPR.cloud: the page never
+holds an API key, CSPR.click gives it a token for its app id. The proxy is off by default and
+the public development id `csprclick-template` has none, so **every read fails with 403 until the
+user has their own app id with the proxy on**. Ask the user to do this in their browser (you
+cannot) and to give you the app id:
+
+1. Sign in at <https://console.cspr.build> (free) and create a CSPR.cloud key if there is none.
+2. Create a CSPR.click app: network **Casper Test** (and later Casper for mainnet), the site's
+   domain (`localhost` works for development without being listed), and connect the CSPR.cloud key.
+3. Turn on **RPC node** and allow these methods: `query_global_state`, `state_get_dictionary_item`,
+   `chain_get_state_root_hash`. Leave the Streaming and REST APIs off: the page does not use them.
+
+Put the id in `web/.env.local` (git-ignored) once `web/` exists (Step 2):
+`VITE_CSPR_CLICK_APP_ID=<app id>`. It is not a secret: it ends up in the page anyway. A visitor
+does not need to sign in to read; the token exists before sign-in.
 
 ---
 
-## Step 1 — Generate the contract client
+## Step 1 — Build the contract client and the reader
 
 From the project root:
 
@@ -63,36 +95,26 @@ From the project root:
 ${CLAUDE_SKILL_DIR}/scripts/build-client.sh
 ```
 
-It runs `cargo odra generate-client`, which writes `<project>_client/pkg-web/`: one
-`<Contract>WasmClient` class per contract in `Odra.toml`, with a method per entry point, plus the
-events, the error enums (`<Contract>Errors`) and the number types (`U256`, `U512`, `Address`).
-**Read `<project>_client/pkg-web/<project>_wasm_client.d.ts` before writing any page code** — it is
-the exact API, and it is generated, so never guess a method name.
+It builds two packages next to the project, both imported by the page:
 
-Run it again after every change to an entry point, event or error. It regenerates the contract
-schemas itself (no separate `cargo odra schema`), and keeps the client crate's `target/` out of
-git. Commit `<project>_client/` without `pkg-web/` and `target/`: both are build output.
+- `<project>_client/pkg-web` (`cargo odra generate-client`): one `<Contract>WasmClient` class per
+  contract in `Odra.toml`, with a method per entry point, plus the events, the error enums
+  (`<Contract>Errors`) and the number types (`U256`, `U512`, `Address`). The page uses it to
+  **send** transactions. **Read `<project>_client/pkg-web/<project>_wasm_client.d.ts` before
+  writing any page code** — it is the exact API, and it is generated, so never guess a method name.
+- `<project>_reader/pkg-web`: `odra-storage-reader` of the project's Odra version, which decodes
+  the stored fields for the page's **reads** (`src/reader.ts`).
 
-### The reader key
+The client is built without a key, so cargo prints `WASM_CLIENT_SK is not set`; that is expected.
+Run the script again after every change to an entry point, event, error or stored field. It
+regenerates the contract schemas itself (no separate `cargo odra schema`): the reader needs them
+for the field paths. Commit `<project>_client/` and `<project>_reader/` without their `pkg-web/`
+and `target/`: build output, git-ignored by the script.
 
-A read is a simulated call, and a call has a sender. The script creates
-`keys/reader_secret_key.pem` for that and compiles it into the client. Consequences to respect and
-to tell the user:
-
-- **The reader key is public** — it ships inside the `.wasm` file every visitor downloads. It is a
-  throwaway key. Never reuse the deployer key, never send it more than a few CSPR.
-- `keys/` must be git-ignored (the script warns if not).
-- **Fund the reader account once per network** with a few CSPR, from the deployer account. The
-  CLI's `transfer` takes an account hash, not a public key:
-  ```bash
-  READER=$(${CLAUDE_SKILL_DIR}/../setup-account/scripts/account-hash.sh keys/reader_secret_key.pem)
-  ${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh testnet transfer --to "$READER" --amount "5 cspr"
-  ```
-  Reads are simulated and cost nothing, but the node refuses to simulate for an account that does
-  not exist (`no such addressable entity`). 2.5 CSPR is the smallest possible transfer and enough.
-- Without the script, `cargo odra generate-client` builds a client with no key and every read fails
-  with `WASM_CLIENT_SK was empty at build time`. The script sets `WASM_CLIENT_SK` to the contents
-  of the key file.
+**Do not call the client's getter methods** (`contract.totalSupply()`): they run the getter by
+speculative execution on a node, which CSPR.click's proxy does not offer and the template does not
+set up, so they fail. Read the stored fields instead (Step 3); a value only a getter computes is
+computed in `main.ts` from the fields it uses.
 
 ## Step 2 — Scaffold `web/`
 
@@ -103,12 +125,15 @@ cd web && npm install
 ```
 
 `sync-contracts.sh` copies the deployed addresses from `resources/<chain>-contracts.toml` to
-`web/public/contracts.<chain>.json`; run it after every deploy. What you get:
+`web/public/contracts.<chain>.json`, and each contract's schema file to
+`web/public/schemas/<Contract>.json`; run it after every deploy. Then write the app id of Step 0
+into `web/.env.local` (`VITE_CSPR_CLICK_APP_ID=<app id>`). What you get:
 
 | File | Role | Edit? |
 | --- | --- | --- |
-| `src/network.ts` | testnet/mainnet endpoints, explorer links, CSPR.click app id | only to add a network setting |
-| `src/casper.ts` | starts the client and CSPR.click with its top bar, account tracking, `send`, `readOr`, `describeReadError`, `addr`, `parseCspr`, `formatCspr` | only the account menu (below) |
+| `src/network.ts` | the networks (NCTL read directly, testnet/mainnet through the proxy), explorer links, CSPR.click app id | only to add a network setting |
+| `src/reader.ts` | the reads: `openStorage`, `storage.read`, `keyOf`, `addressOf` | no |
+| `src/casper.ts` | starts the client and CSPR.click with its top bar, account tracking, `send`, `readOr`, `describeReadError`, `addr`, `parseCspr`, `formatMotes`, `formatCspr` | only the account menu (below) |
 | `src/main.ts` | the page logic — a working skeleton for `<MainContract>` | **yes, this is the app** |
 | `index.html`, `src/style.css` | the page | **yes** |
 
@@ -120,34 +145,42 @@ explorer links) at the bottom. Use the words of the user's request, not contract
 
 In `main.ts`:
 
-- **Reads** go in `refresh()`: call `prepareRead()` once, then `await contract.<getter>()`. Getters
-  return typed values — `U512`/`U256` objects (not numbers), `Address | undefined` for an `Option`,
-  `bigint` for `u64`. An `Address` is shown with `.value` (`address.toString()` is JSON); build one
-  from the connected account with `account.address`, numbers with `U256.fromBigInt(1n)`. An
-  address reads `entity-account-<hex>` or `contract-package-<hex>`; link it with `addressUrl()`
-  from `network.ts`, and compare it with `currentAccount()?.address.value` to mark "you".
-- **Read each value on its own** (one `try`/`catch` per getter, as the comment in `refresh()`
+- **Reads** go in `refresh()`: `await storage.read("<field path>", ...keys)`, one stored field
+  each. The page reads what the contract **stores**, not what its getters return: find the paths
+  with `node ${CLAUDE_SKILL_DIR}/scripts/check-reads.mjs <Contract> --fields` (from the project
+  root, after `build-client.sh`), e.g. `total_supply`, `balances=<Key>`, `token.name` for a field
+  of a submodule. A mapping takes one key per level after the path.
+- **Values are text**, as the Odra CLI prints them: numbers in decimal (`U256`, `u64`; CSPR in
+  motes, shown with `formatMotes()`), `true`/`false`, strings as they are, an address as
+  `Key::Account(<hex>)` / `Key::Hash(<hex>)` (turn it into `account-hash-…` / `hash-…` with
+  `addressOf()`), an empty `Option` as `None`. **`null` means never written**: a mapping entry
+  nobody set, a field before its first write; show the contract's default (`?? "0"`), not an
+  error. Convert numbers with `BigInt(text)`, never `Number()` for amounts.
+- **Keys** are written like the CLI's too: an address as `account-hash-<hex>` / `hash-<hex>`. The
+  connected account: `keyOf(currentAccount()!.address.value)` (`.value` writes
+  `entity-account-…`, `keyOf()` converts it). A pair key is `a:b`.
+- **A getter that computes something** (a price, "is it open", a sum over a list) has no stored
+  field: read the fields it uses and compute it in `main.ts`, from the contract's code. Say so in
+  a comment next to the computation.
+- **Read each value on its own** (one `try`/`catch` per read, as the comment in `refresh()`
   shows) and report a failure with `describeReadError("<what>", e)` from `casper.ts`: one failing
   read then leaves the rest of the page drawn, and the status line says which value failed and
-  whether the contract refused or the read proxy did not answer.
+  why (the proxy refused, no answer, a path the schema does not know).
+- Link an address with `addressUrl()` from `network.ts` (`undefined` on NCTL, which has no
+  explorer: show the address without a link); compare it with
+  `keyOf(currentAccount()?.address.value ?? "")` to mark "you".
 - **A client call frees every `Address`, `U256` and `U512` passed to it.** The `.d.ts` does not
   say so (`balanceOf(address: Address)`), but the object is moved into the call. Use it again
   (`balanceOf(me)` and then `me.value`, or the same `Address` in a second call) and the page stops
   with `null pointer passed to rust`. Keep addresses as strings and amounts as `bigint`, and build
-  a fresh object for each call with `addr()` from `casper.ts`: `contract.balanceOf(addr(me))`.
-  Values *returned* by a getter are yours to keep.
+  a fresh object for each call with `addr()` from `casper.ts`: `contract.transfer(addr(to), amount)`.
 - **Never `new Address(x.value)`** on Odra 2.11: `.value` writes `entity-account-…` /
   `contract-package-…`, and the 2.11 client cannot parse those back
   (`Could not create Address from string …: VmError(Deserialization)`; fixed in Odra 2.12).
   `addr()` accepts every form, so a string from `.value`, a form field or `contracts.<chain>.json`
   all work.
-- **A getter that reverts rejects its promise.** Where "not there" is an expected answer, wrap
-  the read: `await readOr([], () => contract.tokenMetadata(id))`. Of the `Cep95` getters,
-  `tokenMetadata` and `approvedFor` revert for a token that does not exist (`User(40005)`);
-  `ownerOf` answers `undefined` and `balanceOf` zero, also before anything was minted, and need no
-  wrapper. Do not wrap everything: `readOr` hides a network failure as well.
-- Reads are slow (about a second each, one network round trip per getter). Read what the page
-  shows, not everything the contract has; refresh on a timer of tens of seconds, not every second.
+- Reads are slow (a network round trip or two each). Read what the page shows, not everything
+  the contract has; refresh on a timer of tens of seconds, not every second.
 - **Writes** go through `transact(() => send(<gas in CSPR>, () => contract.<entryPoint>(args)))`.
   It asks the user to connect if needed, shows progress in the status line and calls `refresh()`
   on success.
@@ -160,9 +193,12 @@ In `main.ts`:
   meet. Simple calls consume 3–7 CSPR. Too little fails with `Out of gas`.
 - **Errors**: map `result.errorCode` against the generated `<Contract>Errors` enum in
   `describeError()` so the user reads a sentence, not a number.
-- **Amounts**: 1 CSPR = 1,000,000,000 motes. Show CSPR (`formatCspr`), send motes.
+- **Amounts**: 1 CSPR = 1,000,000,000 motes. Show CSPR (`formatMotes` for a value read from
+  storage, `formatCspr` for a `U512`), send motes.
 - **Time**: block time is in milliseconds since the Unix epoch, comparable with `Date.now()`.
-- More contracts on one page: `new <Other>WasmClient(casper.client, casper.contracts.get("<Other>").address)`.
+- More contracts on one page: `const other = casper.contracts.get("<Other>")`, then
+  `openStorage("<Other>", other.package_hash)` to read and
+  `new <Other>WasmClient(casper.client, other.address)` to send.
 
 ### The CSPR.click top bar
 
@@ -220,22 +256,26 @@ built with old addresses reads the old contract (or none) and every check after 
 `npm run build` must pass before you say the app works. `npm install` may warn that esbuild's
 install script is not approved; the build works regardless.
 
-Then prove the reads without a browser — the same client, key, proxies and address the page uses:
+Then prove the reads without a browser — the same reader, schema file and address the page uses,
+through the node the CLI uses (`testnet.env`; the public node without one):
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/check-reads.mjs <MainContract> <getter> [<getter> ...]
-# DailyAuction hash-8526… on casper-test
-#   currentRound: 2n
-#   minBid: 1000000000
+node ${CLAUDE_SKILL_DIR}/scripts/check-reads.mjs <MainContract> <path> [<path>=<key>,...] ...
+# DailyAuction hash-8526… on casper-test, through https://node.testnet.casper.network
+#   current_round: 2
+#   min_bid: 1000000000
+#   bids=account-hash-9918…: null (never written)
 ```
 
-(camelCase names of getters without arguments.) Run it from the project root, after the reader
-account is funded.
+Run it from the project root (`--network nctl` for the local node). It does not go through
+CSPR.click's proxy, which only a browser can use: the page check below covers that.
 
-Running the dev server from an agent: it does not return, so start it in the background and keep
-its PID (`npm run dev > /tmp/web-dev.log 2>&1 & echo $!`), and stop it with `kill <PID>` — a
-`pkill -f` pattern also matches the shell running it. The port is fixed at 5173; if it is taken,
-`npm run dev -- --port 5180` (the development CSPR.click id works on any localhost port). When
+Running the dev server from an agent: it does not return, so start `npm run dev` (from `web/`)
+with your shell tool's own background mode, which keeps its output and lets you stop it, rather
+than `&` and a redirect into `/tmp` (a command the permissions cannot match). Without such a mode:
+`npm run dev > web-dev.log 2>&1 & echo $!` from `web/`, then `kill <PID>` — a `pkill -f` pattern
+also matches the shell running it. The port is fixed at 5173; if it is taken,
+`npm run dev -- --port 5180` (CSPR.click ids work on any localhost port). When
 checking with `curl`, look at content, not the status code: fetch `contracts.casper-test.json` and
 see your contract's name — another project's server answers 200 as well.
 
@@ -259,7 +299,7 @@ browser** and ask the user to open it and tell you what they see. Do not call it
 Then check in a browser, in this order, and report each honestly:
 
 1. The page loads and shows contract state **without a wallet** (`check-page.mjs` above) — this
-   proves the addresses, the reader key and the reads.
+   proves the addresses, the schemas, the app id's proxy and the reads.
 2. The CSPR.click bar is at the top; its **Sign in** opens the wallet dialog (Casper Wallet,
    Ledger, MetaMask); the sun/moon switch turns the page dark and back. The user needs the Casper
    Wallet extension, switched to **Testnet**, with an account that holds test CSPR
@@ -275,15 +315,17 @@ When a read fails, open the browser console; the usual causes:
 | --- | --- |
 | `null pointer passed to rust` | an `Address`/`U256`/`U512` was used again after a client call freed it: build a fresh one per call (Step 3) |
 | `Could not create Address from string entity-account-…: VmError(Deserialization)` (or `contract-package-…`) | `new Address()` got a string from `.value` on Odra 2.11: build it with `addr()` from `casper.ts` (Step 3) |
-| `Could not read …: no answer from <host>`, every read at once | the read proxy is down or does not serve `speculative_exec`: run `check-proxies.sh` (top of this skill) |
-| `WASM_CLIENT_SK was empty at build time` | client built without `build-client.sh` |
-| `no such addressable entity` | the reader account has never been funded on this network |
-| `RuntimeError: unreachable`, and the page waits forever | the client was built with odra-wasm-client 2.10: bump the project to Odra 2.11, delete `<project>_client/Cargo.lock`, run `build-client.sh` |
-| `Speculative execution failed for '<getter>': ... User(<code>)` | the getter reverted with that contract error — expected for a missing item, wrap in `readOr` |
+| `Could not read …: the CSPR.click proxy refused (the development app id has no proxy …)` | `VITE_CSPR_CLICK_APP_ID` is not set: Step 0, then `web/.env.local`, then restart `npm run dev` |
+| `Could not read …: the CSPR.click proxy refused (turn on RPC node …)` | the app id's proxy is off, or a method is missing from its list (Step 0), or the app is set up for another network |
+| `Could not read …: no answer from …`, every read at once | the network or the proxy is down; `check-reads.mjs` tells whether the node itself answers |
+| `Cannot resolve …: Unknown field …` / `… keys …` | a field path or a key count the schema does not have: `check-reads.mjs <Contract> --fields` |
+| `No schema file for <Contract>` | `sync-contracts.sh` not run, or `build-client.sh` not run since the contract changed |
+| a field reads `null` although it was set | the page reads an older deploy: `sync-contracts.sh`; or the schema is older than the contract: `build-client.sh`, then sync |
+| `Decode` error, "bytes left after the value" | the schema does not match the deployed contract: rebuild (`build-client.sh`), redeploy or sync |
+| `RuntimeError: unreachable`, and the page waits forever | the client was built with odra-wasm-client 2.10: bump the project to Odra 2.12, delete `<project>_client/Cargo.lock`, run `build-client.sh` |
 | `missing field` when loading `contracts.<chain>.json` | the file was written by hand; use `sync-contracts.sh` |
-| the `.wasm` request fails in `npm run dev` | `server.fs.allow` was removed from `vite.config.ts` (the client lives outside `web/`) |
+| the `.wasm` request fails in `npm run dev` | `server.fs.allow` was removed from `vite.config.ts` (the packages live outside `web/`) |
 | `Failed to fetch` / 404 for `contracts.<chain>.json` | `sync-contracts.sh` not run after the deploy |
-| a contract error on a getter | the deployed contract is older than the client: redeploy or upgrade, then sync |
 
 ## Step 5 — Explain what the user is looking at
 
@@ -295,17 +337,18 @@ serves.
 version to GitHub Pages. Two things it takes care of, and that a hand-made publish must not skip
 (the site would load and then fail to connect):
 
-- The CSPR.click app id `csprclick-template` works **on localhost only**. The user registers the
-  app at <https://console.cspr.build> (free) and the site is built with
-  `VITE_CSPR_CLICK_APP_ID=<their id>`.
+- The site is built with the user's app id (`VITE_CSPR_CLICK_APP_ID`, Step 0), and the site's
+  domain is added to the app in <https://console.cspr.build>.
 - The mainnet site is built with `VITE_NETWORK=mainnet`, after `/odra-plugin:go-mainnet` deployed
-  the contracts. Fund the reader account on mainnet too.
+  the contracts, with an app id whose RPC node proxy is on for **Casper** (mainnet).
 
 ---
 
 ## Reference
 
 - [Wasm-Client](https://odra.dev/docs/advanced/wasm-client) — the generated client
+- [odra-storage-reader](https://github.com/odradev/odra/tree/release/2.12.0/odra-storage-reader) — the reader behind `src/reader.ts`
+- [CSPR.cloud proxies](https://docs.cspr.click/cspr.click-sdk/reference/cloud-proxies) — the RPC proxy the reads go through
 - [CSPR.click documentation](https://docs.cspr.click) ([index for agents](https://docs.cspr.click/llms.txt))
   — providers, UI options, the events behind `casper.ts`;
   [customizing the top bar](https://docs.cspr.click/cspr.click-sdk/integration/customizing-the-top-bar.md)

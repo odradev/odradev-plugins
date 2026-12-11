@@ -245,12 +245,16 @@ obvious sense.
 - **`cspr!(1)` is a `u64`** (motes). For a `U512` init argument write `cspr!(1).into()`.
 - **A new contract has no purse until it first moves CSPR.** Its `__contract_main_purse` is
   created on chain by the first payable call, `transfer_tokens` or `self_balance` inside a
-  transaction. Until then, on livenet, a getter that calls `self.env().self_balance()` panics with
-  `Failed to get balance: … Contract missing __contract_main_purse named key`, and so does
-  `env.balance_of(&contract)` (odra#925); the web client's `getBalance` of it rejects. Treat the
-  error as a zero balance, or make the first payable call before reading it.
-- **CLI arguments of type `U512` are motes**: `--amount 20000000000`, not `--amount 20cspr` (only
-  `--gas` and `--attached_value` take the suffix; see `core/cli.md`).
+  transaction. Since Odra 2.12 its balance reads as zero until then (odra#925): a livenet getter
+  calling `self.env().self_balance()`, `env.balance_of(&contract)` and the web client's
+  `getBalance`. On 2.11 they fail with `Contract missing __contract_main_purse named key`; treat
+  that error as a zero balance there.
+- **CLI amounts** (Odra 2.12, odra#926): a plain whole number is taken as it is (motes for a CSPR
+  amount), `20cspr` / `2.5 cspr` is CSPR, for every unsigned argument from `U32` up as well as
+  `--gas`, `--attached_value` and `transfer --amount`. So `transfer --amount 5` sends 5 motes, not
+  5 CSPR. A decimal without the suffix (`--gas 2.5`) is refused; 2.11 read it as CSPR. On 2.11
+  only `--gas`, `--attached_value` and `transfer --amount` take the suffix; a `U512` argument is
+  raw motes there.
 - **`ODRA_LOG_LEVEL=debug`** prints the full transaction JSON before it is sent — the fastest way to
   see what was actually signed — and every retried read.
 

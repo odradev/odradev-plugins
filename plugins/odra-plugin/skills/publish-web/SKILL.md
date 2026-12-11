@@ -54,8 +54,9 @@ Commit first (`git status` clean). The address of the site is now known:
 
 ## Step 3 — The CSPR.click app id (the user's step)
 
-The development id in the template works on `localhost` only; a published page needs its own or
-wallets do not connect. Give the user these steps and wait for the id:
+A published page needs an app id registered for its domain, or wallets do not connect; its reads
+need the id's RPC node proxy. If the user made one in `web-app` (Step 0), add the site's domain to
+it (step 3) and use it; otherwise give the user these steps and wait for the id:
 
 1. Open <https://console.cspr.build> and sign up (free).
 2. Create a CSPR.click application for this project, for the network being published (Testnet
@@ -63,7 +64,10 @@ wallets do not connect. Give the user these steps and wait for the id:
 3. Add the site's **domain** to the application: `<owner>.github.io` — the host only, without
    `https://` and without a path. An id answers only pages served from a registered domain (and
    from `localhost`).
-4. Copy the application id and paste it here. Only the id: an API key shown next to it is a
+4. Turn on **RPC node** with the methods `query_global_state`, `state_get_dictionary_item` and
+   `chain_get_state_root_hash` (connect the CSPR.cloud key the console offers): the page reads the
+   contracts through it. Without it the page loads and every read fails with 403.
+5. Copy the application id and paste it here. Only the id: an API key shown next to it is a
    secret of their account, is not needed for the page and must not be pasted or committed.
 
 The id is not a secret — it ships in the page. Keep it in `GUIDE.md` so the next publish has it.
@@ -88,8 +92,8 @@ site serves this build. The last line is the address.
 When the other network's page is already on the site, the build also gets the Testnet/Mainnet
 switch in CSPR.click's top bar, which goes to that page. The testnet page published before the
 first mainnet one has no switch: publish testnet once more after mainnet (the script says so). `mainnet` in place of `testnet` publishes the
-mainnet page — only after `go-mainnet` deployed the contracts and the reader account is funded
-there, and it is a separate yes.
+mainnet page — only after `go-mainnet` deployed the contracts there, with the mainnet app id (its
+RPC node proxy on), and it is a separate yes.
 
 Run it again after every change to the page and after every redeploy of the contracts (new
 addresses). The first publish of a repository can take a few minutes to appear.
@@ -121,7 +125,7 @@ and the app id to `GUIDE.md`.
 | `the app id ... is set to the network ...` | the application belongs to the other network: create one for this network |
 | `GitHub Pages could not be turned on` | the repository is private on a free plan, or `gh` lacks rights to it |
 | `does not serve this build after 3 minutes` | Pages is still building (first publish), or the build failed: `gh api repos/<owner>/<repo>/pages/builds/latest` |
-| the page loads, state does not | the reader account is not funded on that network, or the client was not rebuilt — the table in `web-app` |
+| the page loads, state does not, `the CSPR.click proxy refused` | the app id's RPC node proxy is off or misses a method (Step 3.4) — the table in `web-app` |
 | state loads, **Sign in** in the top bar does nothing, the console shows a `TypeError` from `csprclick-sdk` | the page was built with an id not registered for this origin (the request to `accounts.cspr.click/api/application/<id>.json` answers 401) — Step 3, then publish again |
 | a blank page at the address | the site was built without the template's `base: "./"` in `vite.config.ts` |
 | no Testnet/Mainnet switch in the top bar | the other network's page was not published when this one was built: publish this network again |

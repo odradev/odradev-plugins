@@ -23,8 +23,8 @@ explicit yes before every mainnet transaction**, and state the cost before askin
   watcher, loop or scheduled job that waits for a balance and then deploys, transfers or calls. If
   the account is not funded yet, stop and tell the user to come back when it is. Then read the
   balance, show the summary and ask.
-- One yes covers one transaction. A retry after a failure, a second contract, the reader-account
-  transfer and each publish step get their own.
+- One yes covers one transaction. A retry after a failure, a second contract and each publish
+  step get their own.
 
 The flow never needs the user's testnet habits to be unsafe: a **new key** for mainnet, the same
 code that was tested, the same commands with `mainnet` in place of `testnet`.
@@ -79,8 +79,8 @@ spend at most 1,000 CSPR and a wasm file may be at most 750 KB. For orientation 
 a 318 KB CEP-18 token consumed about 280 CSPR, a 378 KB NFT auction about 365 CSPR, a payable call
 6–7 CSPR, opening a CSPR.trade pool about 410 CSPR.
 
-Tell the user a total: installs + a reserve for a failed attempt + a few CSPR for the web app's
-reader account + (if a token is listed) the CSPR side of the liquidity pool, which is their money
+Tell the user a total: installs + a reserve for a failed attempt + (if a token is listed) the CSPR
+side of the liquidity pool, which is their money
 placed in the pool, not a fee. Give the CSPR figure; for the price in their currency point them to
 <https://cspr.live> (the rate is on the front page) — do not quote a rate from memory.
 
@@ -113,15 +113,13 @@ mainnet`. You never handle the purchase.
 
 1. `${CLAUDE_SKILL_DIR}/../web-app/scripts/sync-contracts.sh` — writes
    `web/public/contracts.casper.json`.
-2. Fund the reader account on mainnet with a few CSPR (see `web-app`, "The reader key"); ask first,
-   it is a mainnet transfer.
-3. `/odra-plugin:publish-web` with `mainnet`: it builds the page for mainnet and publishes it to
+2. `/odra-plugin:publish-web` with `mainnet`: it builds the page for mainnet and publishes it to
    the root of the project's GitHub Pages site, next to the testnet version under `/testnet/`
    (which stays, for trying things without real CSPR). It needs the site's CSPR.click app id for
    mainnet — an application is set to one network, so a second one next to the testnet id in
-   `GUIDE.md` — and the user's yes. Then publish testnet once more, with its own id, so its top bar
-   gets the switch to Mainnet.
-4. Check the live site as that skill says: state loads without a wallet; the user connects a
+   `GUIDE.md`, with its RPC node proxy on — and the user's yes. Then publish testnet once more,
+   with its own id, so its top bar gets the switch to Mainnet.
+3. Check the live site as that skill says: state loads without a wallet; the user connects a
    mainnet account and performs one real action with a small amount.
 
 ## Step 6 — Tokens

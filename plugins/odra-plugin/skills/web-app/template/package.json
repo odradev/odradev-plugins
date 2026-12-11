@@ -9,7 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "contract-client": "file:../__PROJECT___client/pkg-web"
+    "contract-client": "file:../__PROJECT___client/pkg-web",
+    "contract-reader": "file:../__PROJECT___reader/pkg-web"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
