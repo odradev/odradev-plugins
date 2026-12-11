@@ -8,7 +8,7 @@ description: >
   game, marketplace, DAO, crowdfunding or similar to build "on Casper" / "on chain", says "build
   a dapp", "build me an app", "create a token with ...", "launch an NFT", or "build-dapp" — and
   whenever a request needs more than a single contract change.
-allowed-tools: Skill, Read, Write, Edit, Bash, AskUserQuestion, WebFetch
+allowed-tools: Skill, Read, Write, Edit, Glob, Grep, AskUserQuestion, WebFetch, Bash(cargo odra *), Bash(cargo test *), Bash(ODRA_BACKEND=casper cargo test *), Bash(git init), Bash(git status *), Bash(git add *), Bash(git commit *), Bash(git diff *), Bash(git log *), Bash(${CLAUDE_SKILL_DIR}/../setup-nctl/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../setup-account/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(npm *), Bash(ls *), Bash(cat *), Bash(grep *)
 ---
 
 # From an idea to a dapp on Casper
@@ -27,6 +27,12 @@ blockchains at all. They should end up with:
 Each phase below hands off to a skill that knows the details. **Invoke the skill; do not redo its
 work from memory.** Keep going from phase to phase without asking permission to continue — stop
 only where a step is marked as the user's.
+
+Run the bundled scripts **by their full path, one script per command**:
+`${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl`, not `S=…; $S/deploy.sh` and
+not several scripts chained with `&&` or `;`. The permissions of the skills match the command as
+written: a path in a shell variable or a chain cannot be checked, so the call is refused or waits
+for the user. Edit files with Edit and Write, not with scripts in the shell.
 
 ## How to work with a newcomer
 
@@ -99,7 +105,10 @@ Then translate, for yourself, into a design. Guidance that prevents the usual wr
 1. `/odra-plugin:check-env` — install what is missing before going on, including its optional
    Node.js and `wasm-pack` rows (the web app needs them); Docker is not needed for this flow.
 2. `/odra-plugin:new-project` — template by what is owned: `cep95` for NFTs, `cep18` for a
-   fungible token, `full` otherwise. Name the project after the product, in `snake_case`.
+   fungible token, `full` otherwise. Name the project after the product, in `snake_case`. Odra
+   from a git branch (a version not on crates.io yet) is `-s <branch>`, e.g.
+   `cargo odra new -n my_app -t cep18 -s release/2.12.0`: it writes git dependencies, so there is
+   no need to copy a template by hand.
 3. Repeat check-env's Rust toolchain and wasm target checks from inside the new project: it pins
    its own toolchain.
 4. `git add -A && git commit` the scaffold. Commit again after each phase that leaves the project
@@ -165,9 +174,29 @@ sentence now is cheaper than correcting a deployed contract.
    (`https://testnet.cspr.live/contract-package/<hash without "hash-">`) and of one transaction,
    and explain what they are looking at.
 
+### Without testnet (the user wants to stay local)
+
+If the user does not want testnet (yet), the same phases run against a local NCTL node, and the
+contract and the page are the same ones testnet will get:
+
+1. `/odra-plugin:setup-nctl` instead of `setup-account`: a local network in Docker with funded
+   accounts, nothing for the user to do.
+2. Measure before paying, as above, then `/odra-plugin:deploy-to-livenet` to **nctl**
+   (`deploy.sh nctl`).
+3. Exercise it from the CLI as in step 4 (`deploy.sh nctl contract <Contract> <entry point> ...`);
+   a second actor signs with the second NCTL key (`deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`). NCTL has no explorer, so there are no links to give.
+4. Phase 5 still invokes `/odra-plugin:web-app`; it has a section for NCTL. Phases 6 and 7 are
+   testnet steps: skip them and say in `GUIDE.md` how to do them later.
+
+Wallets do not send transactions to a local network, so on NCTL the page reads and the CLI writes.
+**Do not make the page's buttons work on NCTL another way** — no server or script that signs with
+an NCTL key, no mock wallet: it is code the user did not ask for, and it is not what the real page
+does. Tell the user the buttons are tried with their wallet on testnet.
+
 ## Phase 5 — Web app
 
-`/odra-plugin:web-app`. The page is designed around what a visitor does (Phase 1's "who does
+`/odra-plugin:web-app` — on NCTL too. The page is designed around what a visitor does (Phase 1's "who does
 what"), in the user's vocabulary. Before you hand it over, its `check-page.mjs` passes: the page
 opens in a headless browser without errors and shows the contract's state and CSPR.click's top
 bar. Run it, and walk the user through signing in with Casper Wallet on Testnet (**Sign in** in the

@@ -94,7 +94,8 @@ async function main() {
 
   const link = $<HTMLAnchorElement>("contract-link");
   link.textContent = short(info.package_hash);
-  link.href = contractUrl(info.package_hash);
+  const url = contractUrl(info.package_hash);
+  if (url) link.href = url;
 
   // Wire the buttons and forms of the page to `transact(...)` here.
 

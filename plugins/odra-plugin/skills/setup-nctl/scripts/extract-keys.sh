@@ -4,7 +4,16 @@
 
 set -euo pipefail
 
-project_root=$(git rev-parse --show-toplevel)
+# The keys go into the project: the nearest directory with Odra.toml (a project without a git
+# repository yet works too).
+project_root="$PWD"
+while [ ! -f "$project_root/Odra.toml" ]; do
+  if [ "$project_root" = "/" ]; then
+    echo "Error: no Odra.toml found in $PWD or any parent directory. Run this from the project." >&2
+    exit 1
+  fi
+  project_root="$(dirname "$project_root")"
+done
 cd "$project_root"
 
 mkdir -p .node-keys

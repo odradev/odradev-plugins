@@ -103,15 +103,18 @@ const EXPLORER_ICON =
  * Own items are `{ label, icon, onClick }`, the icon an image URL.
  */
 function accountMenuItems() {
-  const items: unknown[] = [
-    "AccountCardMenuItem",
-    "CopyHashMenuItem",
-    {
+  const items: unknown[] = ["AccountCardMenuItem", "CopyHashMenuItem"];
+  // No explorer on a local network (NCTL): no explorer item.
+  if (NETWORK.explorerUrl) {
+    items.push({
       label: "View in the explorer",
       icon: EXPLORER_ICON,
-      onClick: () => account && window.open(accountUrl(account.publicKey), "_blank", "noopener"),
-    },
-  ];
+      onClick: () => {
+        const url = account && accountUrl(account.publicKey);
+        if (url) window.open(url, "_blank", "noopener");
+      },
+    });
+  }
   // Buying CSPR with a card only makes sense where CSPR is real.
   if (NETWORK_NAME === "mainnet") items.push("BuyCSPRMenuItem");
   return items;

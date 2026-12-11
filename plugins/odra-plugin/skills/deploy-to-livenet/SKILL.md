@@ -124,6 +124,16 @@ ${CLAUDE_SKILL_DIR}/scripts/deploy.sh nctl contract Flipper get
 ${CLAUDE_SKILL_DIR}/scripts/deploy.sh nctl scenario flip --number 3
 ```
 
+A second actor (a buyer, a bidder) signs with `--as <key file>` right after the network:
+`${CLAUDE_SKILL_DIR}/scripts/deploy.sh nctl --as .node-keys/secret_key_1.pem contract <Contract> <entry point> ...`.
+Use it rather than a variable in front of the command (`ODRA_…=… deploy.sh`), which the
+permissions cannot match.
+
+A getter's value is the `Call result: …` line of the output (also under "Key Events" in the
+summary); read the whole output rather than its last lines. Call the script by its full path, one
+call per command: a path kept in a shell variable or a chain of commands cannot be matched against
+the skill's permissions.
+
 Environment variables of the calling shell reach the deploy script, so a script that reads its
 constructor arguments with `std::env::var` is parameterised on the command line (record the values
 used — nothing else does):

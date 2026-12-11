@@ -6,7 +6,7 @@ description: >
   client with `cargo odra generate-client` and scaffolds a Vite app around it. Use when the user
   says "web app", "frontend", "UI", "website for the contract", "connect a wallet", "CSPR.click",
   "generate client", "dapp page", or "web-app".
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*),Bash(cargo odra *),Bash(npm *),Bash(npx *),Bash(node *),Bash(ls *),Bash(cat *),Bash(grep *),Read,Write,Edit,AskUserQuestion,WebFetch
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/*),Bash(${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/*),Bash(cargo odra *),Bash(npm *),Bash(npx *),Bash(node *),Bash(curl *),Bash(ls *),Bash(cat *),Bash(grep *),Read,Write,Edit,AskUserQuestion,WebFetch
 ---
 
 # Web app for an Odra project
@@ -31,19 +31,41 @@ exists — `/odra-plugin:deploy-to-livenet`), Node.js 20.19+, `wasm-pack`
 release/2.12.0`, or in `Cargo.toml`:
 `odra = { git = "https://github.com/odradev/odra", branch = "release/2.12.0" }` (every `odra*` crate).
 
-**Without testnet:** the page can be developed against a local NCTL node — reads only, since
-wallets do not send transactions to a local network. Run `/odra-plugin:setup-nctl`, then its
-`enable-cors.sh` (a plain NCTL node refuses cross-origin requests; the page reads it
-directly, without CSPR.click's proxy or an app id), deploy with `deploy.sh nctl`, and start the page
-with `VITE_NETWORK=nctl npm run dev`. Useful for building the page before the user has test CSPR;
-the wallet flow and the proxy still have to be checked on testnet.
+**Without testnet (local NCTL only).** When the user does not want testnet yet, build the same
+page against a local NCTL node. Wallets do not send transactions to a local network, so on NCTL
+the page **reads**, and the writes are proved with the CLI. In this order:
 
-On NCTL, test the writes with the project's CLI (`deploy.sh nctl <entry point> ...`). Then check
-that the page shows the new state after its next refresh: that proves the reads and the rendering
-of every action. **Do not build a signer into the page or the dev server** to make the buttons
-work on NCTL. It is code the user did not ask for, it signs with keys outside the wallet, and it
-is not what the published site does. Tell the user plainly that the buttons need a wallet and are
-tried on testnet.
+1. `/odra-plugin:setup-nctl` (starts the node, writes `nctl.env`), then its `enable-cors.sh`: a
+   plain NCTL node refuses cross-origin requests, and the page reads it directly, without
+   CSPR.click's proxy or an app id.
+2. Deploy with `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl`
+   (`/odra-plugin:deploy-to-livenet` explains it).
+3. Steps 1–3 below as written, then Step 4 with `--network nctl` for `check-reads.mjs`,
+   `contracts.casper-net-1.json` for the `curl` check, and the page started with
+   `VITE_NETWORK=nctl` written to `web/.env.local` (Vite reads it; a variable in front of
+   `npm run dev` is a command the permissions cannot match), then `npm run dev`. NCTL has no block
+   explorer: the template leaves the explorer links out there.
+4. Each action of the page, once, **from the CLI**:
+   `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
+   (`--attached_value 5cspr` for a payable entry point).
+   A second actor signs with the second NCTL key: `deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`.
+5. `check-page.mjs` again, with `--expect` set to a value the action changed (the new balance, the
+   new count): the page drawing the new state proves its reads and its rendering of that action.
+6. Tell the user plainly that the buttons need a wallet and are tried on testnet, and write it in
+   `GUIDE.md`.
+
+**Do not make the buttons work on NCTL by other means.** No signer in the page, the dev server or
+a server of your own, and no mock of `window.csprclick` (in a test or anywhere else) that signs
+with an NCTL key. It is code the user did not ask for, it signs with keys outside the wallet, it
+copies CSPR.click's internals, which change, and it is not what the published site does. The
+template's `transact()` and the generated client are the write path; they are proved on testnet
+with a real wallet.
+
+Run the scripts below by their full path, one per command (`${CLAUDE_SKILL_DIR}/scripts/…`), not
+through a shell variable or chained with `&&`: the skill's permissions match the command as
+written, and a variable or a chain cannot be checked. `node ${CLAUDE_SKILL_DIR}/scripts/….mjs` runs
+the checks from wherever you are; listing the scripts directory is not needed.
 
 ## Step 0 — The CSPR.click app id (the user does this, once)
 
@@ -144,7 +166,8 @@ In `main.ts`:
   shows) and report a failure with `describeReadError("<what>", e)` from `casper.ts`: one failing
   read then leaves the rest of the page drawn, and the status line says which value failed and
   why (the proxy refused, no answer, a path the schema does not know).
-- Link an address with `addressUrl()` from `network.ts`; compare it with
+- Link an address with `addressUrl()` from `network.ts` (`undefined` on NCTL, which has no
+  explorer: show the address without a link); compare it with
   `keyOf(currentAccount()?.address.value ?? "")` to mark "you".
 - **A client call frees every `Address`, `U256` and `U512` passed to it.** The `.d.ts` does not
   say so (`balanceOf(address: Address)`), but the object is moved into the call. Use it again
@@ -247,9 +270,11 @@ node ${CLAUDE_SKILL_DIR}/scripts/check-reads.mjs <MainContract> <path> [<path>=<
 Run it from the project root (`--network nctl` for the local node). It does not go through
 CSPR.click's proxy, which only a browser can use: the page check below covers that.
 
-Running the dev server from an agent: it does not return, so start it in the background and keep
-its PID (`npm run dev > /tmp/web-dev.log 2>&1 & echo $!`), and stop it with `kill <PID>` — a
-`pkill -f` pattern also matches the shell running it. The port is fixed at 5173; if it is taken,
+Running the dev server from an agent: it does not return, so start `npm run dev` (from `web/`)
+with your shell tool's own background mode, which keeps its output and lets you stop it, rather
+than `&` and a redirect into `/tmp` (a command the permissions cannot match). Without such a mode:
+`npm run dev > web-dev.log 2>&1 & echo $!` from `web/`, then `kill <PID>` — a `pkill -f` pattern
+also matches the shell running it. The port is fixed at 5173; if it is taken,
 `npm run dev -- --port 5180` (CSPR.click ids work on any localhost port). When
 checking with `curl`, look at content, not the status code: fetch `contracts.casper-test.json` and
 see your contract's name — another project's server answers 200 as well.

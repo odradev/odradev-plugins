@@ -35,7 +35,7 @@ If `mynctl` is listed, tell the user NCTL is already running and move to step 4.
 ## Step 3 — Start NCTL
 
 ```bash
-docker run --rm -it --cpus=1 --name mynctl -d \
+docker run --rm --cpus=1 --name mynctl -d \
   -p 11101:11101 \
   -p 14101:14101 \
   -p 18101:18101 \
@@ -151,8 +151,8 @@ To stop: docker stop mynctl
 - **Port conflicts**: If ports are already bound, suggest stopping any existing `mynctl` container first.
 - **Key already exists**: Overwrite silently (or warn the user if they seem cautious about overwriting).
 - **Custom user**: The default key is for `user-1`. If the user wants a different user (user-2, user-3, etc.), substitute in the path: `/home/casper/casper-nctl/assets/net-1/users/user-N/secret_key.pem`.
-- **Not a git repository**: `extract-keys.sh` locates the project root with `git rev-parse`; outside
-  a repository run it from the project root, or tell the user to `git init` first.
+- **No Odra.toml found**: `extract-keys.sh` puts the keys into the project, the nearest directory
+  with `Odra.toml` (a git repository is not needed); run it from inside the project.
 
 ## Reference
 
