@@ -35,7 +35,7 @@ a contract instead.
 cargo odra list-templates
 ```
 
-Use the output, not memory — the set changes between releases. As of Odra 2.11 it is:
+Use the output, not memory — the set changes between releases. As of Odra 2.12 it is:
 
 | Template    | Use when |
 | ---         | --- |
@@ -123,6 +123,15 @@ cargo odra test                                                       # the samp
 
 Skip it only if the user asked for plain Rust tests. How scenarios are written:
 [`bdd.md`](../smart-contract-writer/reference/bdd.md).
+
+The sample `tests/features/example.feature` only proves the setup works: it moves CSPR between
+Alice and Bob and calls no contract, so its green run tests nothing of the project. When the user
+asked for the template's contract itself (a token from `cep18`, an NFT from `cep95`), write its
+scenarios now, before reporting the project as tested: the contract in `TestWorld` and a `Given`
+that deploys it, `tests/features/<contract>.feature` with its main rules (for a CEP-18 token: the
+initial supply, a transfer, a transfer over the balance fails, `approve` + `transfer_from`, a
+`transfer_from` over the allowance fails) and their steps, then delete `example.feature`. With
+`full` or `blank` the sample stays until the user's first contract has a feature.
 
 ---
 

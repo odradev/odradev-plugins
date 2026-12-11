@@ -61,4 +61,6 @@ mkdir -p tests
 cp -r "$TEMPLATE/tests/." tests/
 
 echo "Added scenario tests to $(pwd): tests/features/*.feature (odra-bdd $VERSION, cucumber $CUCUMBER)." >&2
+echo "tests/features/example.feature is a sample of the setup (CSPR transfers, no contract): write a" >&2
+echo "feature for your contract (smart-contract-writer/reference/bdd.md), then delete the sample." >&2
 echo "Run them: cargo odra test    (only them: cargo test --test bdd)" >&2

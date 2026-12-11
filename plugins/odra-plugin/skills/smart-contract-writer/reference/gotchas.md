@@ -1,7 +1,7 @@
 # Odra gotchas
 
-Traps that cost time when writing Odra 2.11 code. Every item here was hit and reproduced against a
-real project, or is a behaviour change documented in the 2.10 and 2.11 changelogs — these are not hypotheticals.
+Traps that cost time when writing Odra 2.11 and 2.12 code. Every item here was hit and reproduced against a
+real project, or is a behaviour change documented in the 2.10, 2.11 and 2.12 changelogs — these are not hypotheticals.
 
 Read this file before writing any non-trivial contract, and again when a compile error does not make
 obvious sense.

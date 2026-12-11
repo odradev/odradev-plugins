@@ -53,8 +53,8 @@ transaction waits for its result, so a deploy needs it too. Alternatives:
 
 - **CSPR.cloud**: `https://node.testnet.cspr.cloud` (events: `https://node-sse.testnet.cspr.cloud/events`, its own host) — **only with**
   `CSPR_CLOUD_AUTH_TOKEN=<token>` in the file (free at <https://console.cspr.build>). Without a
-  token it answers `401 authorization is not provided`. **Odra 2.11 does not send the token**
-  (odra#903), so with Odra 2.11 it answers 401 anyway: use the public node or a peer.
+  token it answers `401 authorization is not provided`. Odra 2.12 sends the token (odra#904);
+  **Odra 2.11 does not** (odra#903), so with 2.11 it answers 401 anyway: use the public node or a peer.
 - **A peer of the network**: the bundled discovery script fetches peers, tests connectivity and
   prints a responsive node IP; the addresses are then `http://<node-ip>:7777` and
   `http://<node-ip>:9999/events`:
@@ -71,7 +71,7 @@ Same flow (`/odra-plugin:setup-account` for mainnet, or `/odra-plugin:go-mainnet
 launch) but:
 - Public node: `https://node.mainnet.casper.network` (events:
   `https://node.mainnet.casper.network/events`); or `https://node.cspr.cloud` with a token (not
-  with Odra 2.11, see above), or
+  with Odra 2.12; not with 2.11, see above), or
   `${CLAUDE_SKILL_DIR}/scripts/discover-node.sh mainnet`
 - Chain name: `casper`
 - Write to `mainnet.env`
