@@ -19,9 +19,8 @@ instead of searching the whole site.
 Check the project's `Cargo.toml` for the `odra` version. If it is older than the latest release,
 prefer the matching versioned URL — API details do change between minor versions.
 
-Pages that exist only since the latest release (the 2.11 migration guide, the "Reading contract
-state" section of the Wasm-Client page) may 404 on the default URL for a short while after a
-release, until the versioned docs are cut. If that happens, fetch the same path under
+Pages that exist only since the latest release (the 2.12 migration guide, the multisig guide) may
+404 on the default URL for a short while after a release, until the versioned docs are cut. If that happens, fetch the same path under
 `https://odra.dev/docs/next/`.
 
 `https://odra.dev/llms.txt` is the machine-readable index of all of it, regenerated on every
@@ -52,7 +51,7 @@ docs build. If a page below 404s, fetch `llms.txt` — it is authoritative and t
 | How do I deploy to a real network? | [Livenet](https://odra.dev/docs/backends/livenet) |
 | How do I upgrade a deployed contract from the CLI? | [Odra CLI — Upgrade command](https://odra.dev/docs/tutorials/odra-cli#upgrade-command), [Upgrading Contracts](https://odra.dev/docs/tutorials/upgrades) |
 | How do I group the contracts of one dapp? | [Dapp Registry](https://odra.dev/docs/tutorials/dapp-registry) |
-| The API changed under me | [Migration to 2.11.0](https://odra.dev/docs/migrations/to-2.11.0) and the [CHANGELOG](https://github.com/odradev/odra/blob/HEAD/CHANGELOG.md) |
+| The API changed under me | [Migration to 2.12.0](https://odra.dev/docs/migrations/to-2.12.0) and the [CHANGELOG](https://github.com/odradev/odra/blob/HEAD/CHANGELOG.md) |
 | I need an exact signature | [docs.rs/odra](https://docs.rs/odra/latest/odra/) |
 
 ---
@@ -174,6 +173,8 @@ inventing an implementation.
 Read the guide for the version the project is moving to when code that used to compile no longer
 does. Newest first:
 
+- [to v2.12.0 from 2.11](https://odra.dev/docs/migrations/to-2.12.0) — mostly fixes; code that may
+  stop compiling, changed behaviour, CLI amounts
 - [to v2.11.0 from 2.10](https://odra.dev/docs/migrations/to-2.11.0) — a version bump and
   cargo-odra 0.2.1; `#[odra(..)]` on a non-entry-point and two errors sharing a code no longer
   build, `odra::link_contract_crates!()`

@@ -30,8 +30,8 @@ case "$ODRA_ID" in
     ODRA_VERSION="${ODRA_ID##*[#@]}"
     if [ "$(printf '%s\n' 2.12.0 "$ODRA_VERSION" | sort -V | head -n1)" != "2.12.0" ]; then
       echo "Error: odra-storage-reader is published from Odra 2.12.0; this project uses $ODRA_VERSION." >&2
-      echo "Set the odra crates in Cargo.toml to 2.12.0 or newer, or to the Odra git release branch, e.g." >&2
-      echo '  odra = { git = "https://github.com/odradev/odra", branch = "release/2.12.0" }' >&2
+      echo "Set every odra crate in Cargo.toml to 2.12.0 or newer, e.g." >&2
+      echo '  odra = "2.12.0"' >&2
       exit 1
     fi
     READER_DEP="\"=$ODRA_VERSION\"" ;;

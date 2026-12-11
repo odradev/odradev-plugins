@@ -80,13 +80,13 @@ Other flags worth knowing:
 grep -m1 '^odra = ' my_project/Cargo.toml
 ```
 
-The plugin's bundled reference targets **Odra 2.11**. The GitHub release can lag the crates.io
+The plugin's bundled reference targets **Odra 2.12**. The GitHub release can lag the crates.io
 release by a few days, and then the default scaffold pins the previous version. If the generated
-`odra` dependency is older than `2.11.0`, delete the directory and regenerate with the version
+`odra` dependency is older than `2.12.0`, delete the directory and regenerate with the version
 pinned:
 
 ```bash
-cargo odra new --name my_project --template full -s 2.11.0
+cargo odra new --name my_project --template full -s 2.12.0
 ```
 
 It matters: the `cep95` template of 2.10 ships `mint` and `burn` entry points anyone can call, and
