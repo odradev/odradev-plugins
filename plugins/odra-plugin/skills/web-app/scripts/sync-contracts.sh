@@ -6,6 +6,8 @@
 # client loads with `Contracts.fromPath`. For each contract named there, copies its schema
 # (resources/casper_contract_schemas/*_schema.json, written by the build) to
 # <web-dir>/public/schemas/<Contract>.json, which the page's reader decodes stored fields with.
+# When NCTL (casper-net-1) is the only network with contracts and <web-dir>/.env.local does not
+# exist, writes it with VITE_NETWORK=nctl, so `npm run dev` serves the NCTL page.
 set -euo pipefail
 
 WEB_DIR="${1:-web}"
@@ -34,6 +36,18 @@ done
 if [ "$FOUND" -eq 0 ]; then
   echo "Error: no resources/<chain>-contracts.toml found. Deploy the contracts first." >&2
   exit 1
+fi
+
+# Only NCTL has contracts: the page has to start on it. An existing .env.local is the user's.
+CHAINS=$(for TOML in resources/*-contracts.toml; do basename "$TOML" -contracts.toml; done)
+if [ "$CHAINS" = "casper-net-1" ]; then
+  if [ -e "$WEB_DIR/.env.local" ]; then
+    grep -q '^VITE_NETWORK=nctl$' "$WEB_DIR/.env.local" \
+      || echo "Note: only NCTL has contracts, but $WEB_DIR/.env.local exists and does not set VITE_NETWORK=nctl; left as it is." >&2
+  else
+    echo "VITE_NETWORK=nctl" > "$WEB_DIR/.env.local"
+    echo "$WEB_DIR/.env.local: VITE_NETWORK=nctl (only NCTL has contracts)" >&2
+  fi
 fi
 
 mkdir -p "$WEB_DIR/public/schemas"

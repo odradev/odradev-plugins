@@ -151,8 +151,10 @@ ${CLAUDE_SKILL_DIR}/scripts/tx-cost.sh testnet <transaction hash or explorer lin
 
 The charge is the consumed gas plus a quarter of the unused part of the limit. Before the first
 install on a network where CSPR matters, measure the consumption on the Casper VM (a test printing
-`env.gas_report()`, run with `ODRA_BACKEND=casper cargo test <name> -- --nocapture`) and set the
-limit in the deploy script to that plus 15–20%; the template's default limit is a guess.
+`env.gas_report()`, run with `cargo odra test -b casper <name> -- --nocapture`) and set the
+limit in the deploy script to that plus 20% (an install costs 2–6% more on a network than the
+report); the template's default limit is a guess. A call's limit cannot go below 2.5 CSPR, the
+network's minimum payment.
 
 **Important:**
 - Deployments can take 30-90 seconds per contract

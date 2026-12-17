@@ -115,11 +115,14 @@ let env = odra_test::env();
 
 ### What will it cost? A `gas_costs` test
 
-On the Casper VM the gas report is within a fraction of a percent of what a live network charges
-for the same calls, the install included — measure before deploying:
+On the Casper VM the gas report of a call is what a live network charges for it; an install costs a
+few percent more on a network (2–6% on NCTL). Measure before deploying, and give an install 20%
+over the report. A call's gas limit cannot be below 2.5 CSPR, the minimum payment of mainnet,
+testnet and NCTL: a node rejects a lower one (`Invalid payment amount`), however little the call
+consumes.
 
 ```rust
-/// `cargo odra build && ODRA_BACKEND=casper cargo test gas_costs -- --nocapture`
+/// `cargo odra test -b casper gas_costs -- --nocapture` (builds the wasm first)
 #[test]
 fn gas_costs() {
     let (env, mut contract) = setup();          // deploys: the install is in the report

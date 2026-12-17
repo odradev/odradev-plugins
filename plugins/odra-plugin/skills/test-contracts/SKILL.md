@@ -84,7 +84,7 @@ changed, not as a rewrite for its own sake. If the user wants plain Rust tests, 
 ```bash
 cargo test --test bdd                        # only the scenarios (OdraVM)
 cargo test --test bdd -- "highest bidder"    # scenarios whose name, or feature name, contains the text
-ODRA_BACKEND=casper cargo test --test bdd    # only the scenarios on CasperVM, after `cargo odra build`
+cargo odra test -b casper -t bdd            # only the scenarios on CasperVM (builds the wasm first)
 ```
 
 Reading the output: `✔` per sentence; a failing one shows the sentence, its line in the feature

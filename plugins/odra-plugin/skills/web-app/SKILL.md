@@ -39,10 +39,11 @@ the page **reads**, and the writes are proved with the CLI. In this order:
 2. Deploy with `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl`
    (`/odra-plugin:deploy-to-livenet` explains it).
 3. Steps 1–3 below as written, then Step 4 with `--network nctl` for `check-reads.mjs`,
-   `contracts.casper-net-1.json` for the `curl` check, and the page started with
-   `VITE_NETWORK=nctl` written to `web/.env.local` (Vite reads it; a variable in front of
-   `npm run dev` is a command the permissions cannot match), then `npm run dev`. NCTL has no block
-   explorer: the template leaves the explorer links out there.
+   `contracts.casper-net-1.json` for the `curl` check, and `npm run dev`. `sync-contracts.sh`
+   writes `VITE_NETWORK=nctl` to `web/.env.local` when NCTL is the only network with contracts and
+   the file does not exist yet (Vite reads it; a variable in front of `npm run dev` is a command
+   the permissions cannot match); with testnet contracts too, write that line yourself. NCTL has
+   no block explorer: the template leaves the explorer links out there.
 4. Each action of the page, once, **from the CLI**:
    `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
    (`--attached_value 5cspr` for a payable entry point).
