@@ -46,8 +46,8 @@ the page **reads**, and the writes are proved with the CLI. In this order:
 4. Each action of the page, once, **from the CLI**:
    `${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/deploy.sh nctl contract <Contract> <entry point> --<arg> ...`
    (`--attached_value 5cspr` for a payable entry point).
-   A second actor signs with the second NCTL key: `deploy.sh nctl --as .node-keys/secret_key_1.pem
-   contract ...`.
+   A buyer's or bidder's action signs with the second NCTL key, not the owner's:
+   `deploy.sh nctl --as .node-keys/secret_key_1.pem contract ...`.
 5. `check-page.mjs` again, with `--expect` set to a value the action changed (the new balance, the
    new count): the page drawing the new state proves its reads and its rendering of that action.
 6. Tell the user plainly that the buttons need a wallet and are tried on testnet, and write it in
@@ -192,7 +192,8 @@ In `main.ts`:
 - **Errors**: map `result.errorCode` against the generated `<Contract>Errors` enum in
   `describeError()` so the user reads a sentence, not a number.
 - **Amounts**: 1 CSPR = 1,000,000,000 motes. Show CSPR (`formatMotes` for a value read from
-  storage, `formatCspr` for a `U512`), send motes.
+  storage, `formatCspr` for a `U512`), send motes. Both already end in the unit (`"12.50 CSPR"`):
+  do not add ` CSPR` after them.
 - **Time**: block time is in milliseconds since the Unix epoch, comparable with `Date.now()`.
 - More contracts on one page: `const other = casper.contracts.get("<Other>")`, then
   `openStorage("<Other>", other.package_hash)` to read and
