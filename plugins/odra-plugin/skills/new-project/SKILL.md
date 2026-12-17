@@ -64,8 +64,13 @@ The directory is named **verbatim** from `--name`, while the Cargo package name 
 every `cd my_project` afterwards fails. Passing an underscore name keeps the two identical.
 :::
 
-To scaffold into the current directory instead (it must be empty), use `cargo odra init` with the
-same flags.
+To scaffold into the current directory instead, use `cargo odra init` with the same flags. It
+refuses a directory with anything in it, hidden entries included: a `.claude/` folder (Claude Code's
+project settings, e.g. from installing this plugin for the project) is enough to get
+`Current directory is not empty`. Then scaffold with `cargo odra new` and work inside the new
+directory: `cd` into it and run every later command there. Do not move its files up: the scaffold
+has its own `.git`, which Claude Code treats as a sensitive path (moving it needs the user's
+approval, and without it the project is left half-moved).
 
 Other flags worth knowing:
 - `-s, --source` — pin the Odra version: a crates.io version, a git branch, a commit, or a local path

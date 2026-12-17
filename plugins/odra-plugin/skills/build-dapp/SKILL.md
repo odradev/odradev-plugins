@@ -183,9 +183,11 @@ contract and the page are the same ones testnet will get:
    accounts, nothing for the user to do.
 2. Measure before paying, as above, then `/odra-plugin:deploy-to-livenet` to **nctl**
    (`deploy.sh nctl`).
-3. Exercise it from the CLI as in step 4 (`deploy.sh nctl contract <Contract> <entry point> ...`);
-   a second actor signs with the second NCTL key (`deploy.sh nctl --as .node-keys/secret_key_1.pem
-   contract ...`). NCTL has no explorer, so there are no links to give.
+3. Exercise it from the CLI as in step 4 (`deploy.sh nctl contract <Contract> <entry point> ...`),
+   each action signed by whoever does it in the product: the owner's with the deploying key, a
+   buyer's or bidder's with the second NCTL key (`deploy.sh nctl --as .node-keys/secret_key_1.pem
+   contract ...`), not the owner buying from themselves. NCTL has no explorer, so there are no
+   links to give.
 4. Phase 5 still invokes `/odra-plugin:web-app`; it has a section for NCTL. Phases 6 and 7 are
    testnet steps: skip them and say in `GUIDE.md` how to do them later.
 
