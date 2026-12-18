@@ -8,7 +8,7 @@ description: >
   game, marketplace, DAO, crowdfunding or similar to build "on Casper" / "on chain", says "build
   a dapp", "build me an app", "create a token with ...", "launch an NFT", or "build-dapp" — and
   whenever a request needs more than a single contract change.
-allowed-tools: Skill, Read, Write, Edit, Glob, Grep, AskUserQuestion, WebFetch, Bash(cargo odra *), Bash(cargo test *), Bash(ODRA_BACKEND=casper cargo test *), Bash(git init), Bash(git status *), Bash(git add *), Bash(git commit *), Bash(git diff *), Bash(git log *), Bash(${CLAUDE_SKILL_DIR}/../setup-nctl/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../setup-account/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(npm *), Bash(ls *), Bash(cat *), Bash(grep *)
+allowed-tools: Skill, Read, Write, Edit, Glob, Grep, AskUserQuestion, WebFetch, Bash(cargo odra *), Bash(cargo test *), Bash(git init), Bash(git status *), Bash(git add *), Bash(git commit *), Bash(git diff *), Bash(git log *), Bash(${CLAUDE_SKILL_DIR}/../setup-nctl/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../setup-account/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../deploy-to-livenet/scripts/*), Bash(${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../web-app/scripts/*), Bash(npm *), Bash(ls *), Bash(cat *), Bash(grep *)
 ---
 
 # From an idea to a dapp on Casper
@@ -160,9 +160,10 @@ sentence now is cheaper than correcting a deployed contract.
 1. `/odra-plugin:setup-account` for testnet. The faucet is the user's step: explain accounts, keys
    and test CSPR while they do it, then verify the balance yourself.
 2. **Measure before paying.** Run the `gas_costs` test on the Casper VM
-   (`cargo odra build && ODRA_BACKEND=casper cargo test gas_costs -- --nocapture`): it prints what
-   the install and each call consume, within a fraction of a percent of the real network. Set the
-   install's payment limit in the deploy script to that plus 15–20%. An install that runs out of
+   (`cargo odra test -b casper gas_costs -- --nocapture`, which builds the wasm first): it prints
+   what the install and each call consume. A call costs the same on the real network; an install
+   a few percent more (2–6% on NCTL). Set the install's payment limit in the deploy script to the
+   measurement plus 20%. An install that runs out of
    gas is charged and has to be repeated; a limit far above the need costs a quarter of the excess.
 3. `/odra-plugin:deploy-to-livenet` to testnet, with short durations so the user can watch a full
    cycle — 5 minutes per round is enough, and every minute is a minute of waiting below.
